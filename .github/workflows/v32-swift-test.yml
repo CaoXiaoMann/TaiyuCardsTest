@@ -1,0 +1,16 @@
+name: v32 Test Swift Package
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: swift --version && xcodebuild -version
+      - name: Run Swift Engine & Migration Tests
+        working-directory: v32-test-app
+        run: swift test
+      - name: Build Package
+        working-directory: v32-test-app
+        run: swift build -c release
