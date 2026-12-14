@@ -61,7 +61,7 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
         case "taiyuAudioDiag":
             js.call("__taiyuNativeAudioDiag", [
                 "ok": true, "source": "swift_shell",
-                "env": "test_sandbox", "shellVersion": TaiyuTestEnvConfig.shellVersion,
+                "env": "production", "shellVersion": TaiyuTestEnvConfig.shellVersion,
                 "contentVersion": TaiyuTestEnvConfig.currentContentVersion ?? "包内版",
             ])
         case "taiyuPurchase":

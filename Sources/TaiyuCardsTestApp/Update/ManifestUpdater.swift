@@ -2,16 +2,14 @@ import CryptoKit
 import Foundation
 import Network
 
-/// 测试 manifest 热更新检查 + 下载落地（不吃正式 manifest）。
-/// 期望清单格式（测试离线站发布时按此生成；服务端现只有离线包 packs 形态，
-/// 内容热更新清单尚未发布，属卡点，见 README）：
-///   { "version": "C72", "minShellVersion": "0.1.0",
-///     "files": [ { "path": "index.html", "url": "https://…/index.html",
-///                  "sha256": "<hex>", "size": 123456 } ] }
+/// 正式 manifest 热更新检查 + 下载落地（吃正式 app-content 清单）。
+/// 清单格式：{ "contentVersion": "20261214-49", "minShellVersion": "1.0.23",
+///   "files": [ { "path": "index.html", "sha256": "<hex>", "size": 123 } ] }
+/// 文件地址按 app-content/<contentVersion>/<path> 拼。
 /// 状态回调对齐网页 __taiyuUpdateStatus 已登记字段：
 ///   {state: downloading|upToDate|readyToApply|shellTooOld|failed|deferredCellular,
 ///    progress: 0…1, currentVersion: String, lastCheck: ISO8601}
-/// 下载到 taiyu-test-content/<version>/，逐文件 sha256 校验全过才切 current.txt，
+/// 下载到 taiyu-content/<version>/，逐文件 sha256 校验全过才切 current.txt，
 /// 失败保留旧版；新版下次启动生效（readyToApply），不热替换正在跑的页面。
 @MainActor
 public final class ManifestUpdater {
@@ -21,11 +19,11 @@ public final class ManifestUpdater {
     private struct Manifest: Decodable {
         struct FileEntry: Decodable {
             let path: String
-            let url: String
+            let url: String?
             let sha256: String?
             let size: Int64?
         }
-        let version: String
+        let contentVersion: String
         let minShellVersion: String?
         let files: [FileEntry]
     }
@@ -45,7 +43,7 @@ public final class ManifestUpdater {
             "progress": progress.isFinite ? min(1, max(0, progress)) : 0,
             "currentVersion": TaiyuTestEnvConfig.currentContentVersion ?? "包内版",
             "lastCheck": ISO8601DateFormatter().string(from: Date()),
-            "env": "test_sandbox",
+            "env": "production",
         ])
     }
 
@@ -62,7 +60,7 @@ public final class ManifestUpdater {
             }
             let manifest = try JSONDecoder().decode(Manifest.self, from: data)
             // version 会拼进本地目录名，先验安全字符集防路径穿越。
-            guard TaiyuTestEnvConfig.isSafeContentVersion(manifest.version),
+            guard TaiyuTestEnvConfig.isSafeContentVersion(manifest.contentVersion),
                   !manifest.files.isEmpty else {
                 report("failed"); return
             }
@@ -70,7 +68,7 @@ public final class ManifestUpdater {
                TaiyuTestEnvConfig.shellVersion.compare(minShell, options: .numeric) == .orderedAscending {
                 report("shellTooOld"); return
             }
-            if manifest.version == TaiyuTestEnvConfig.currentContentVersion {
+            if manifest.contentVersion == (TaiyuTestEnvConfig.currentContentVersion ?? TaiyuTestEnvConfig.bundledContentVersion) {
                 report("upToDate"); return
             }
             let total = manifest.files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
@@ -87,9 +85,9 @@ public final class ManifestUpdater {
     private func download(_ manifest: Manifest) async throws {
         let fm = FileManager.default
         let staging = TaiyuTestEnvConfig.contentRoot
-            .appendingPathComponent("staging-\(manifest.version)", isDirectory: true)
+            .appendingPathComponent("staging-\(manifest.contentVersion)", isDirectory: true)
         let dest = TaiyuTestEnvConfig.contentRoot
-            .appendingPathComponent(manifest.version, isDirectory: true)
+            .appendingPathComponent(manifest.contentVersion, isDirectory: true)
         do {
             try? fm.removeItem(at: staging)
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
@@ -102,7 +100,7 @@ public final class ManifestUpdater {
                 guard !entry.path.hasPrefix("/"),
                       !components.isEmpty,
                       components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
-                      let fileURL = URL(string: entry.url), fileURL.scheme == "https",
+                      let fileURL = URL(string: entry.url ?? "https://taiyu-cards.pages.dev/app-content/\(manifest.contentVersion)/\(entry.path)"), fileURL.scheme == "https",
                       let expected = entry.sha256?.lowercased(), expected.count == 64,
                       expected.allSatisfy({ $0.isHexDigit })
                 else { throw URLError(.badURL) }
@@ -130,7 +128,7 @@ public final class ManifestUpdater {
             }
             try? fm.removeItem(at: dest)
             try fm.moveItem(at: staging, to: dest)
-            try manifest.version.write(
+            try manifest.contentVersion.write(
                 to: TaiyuTestEnvConfig.contentRoot.appendingPathComponent("current.txt"),
                 atomically: true, encoding: .utf8)
         } catch {

@@ -47,13 +47,13 @@ public struct WebViewContainer: UIViewRepresentable {
             webView.loadFileURL(bundled, allowingReadAccessTo: bundled.deletingLastPathComponent())
             return
         }
-        // 包内没放测试网页时如实占位，不假装已加载、不去拉正式站。
+        // 包内没放网页时如实占位，不假装已加载。
         webView.loadHTMLString("""
         <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
         <body style="font-family:-apple-system;padding:48px 24px;line-height:1.7">
-        <h2>测试版 Swift 壳</h2>
-        <p>包内还没有放入测试版 index.html，也没有已下载的热更新内容。</p>
-        <p>把测试版网页放进 App 包 Resources 后重新运行，或等测试 manifest 发布后走热更新下载。</p>
+        <h2>泰语单词卡</h2>
+        <p>包内还没有放入 index.html，也没有已下载的热更新内容。</p>
+        <p>请重新安装完整安装包，或联网后重启 App 走热更新下载。</p>
         </body>
         """, baseURL: nil)
     }

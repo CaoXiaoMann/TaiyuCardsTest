@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Apple Photos Luminous White Vertical Gradient (#FFFFFF -> #F2F2F7) -->
+    <linearGradient id="appleWhiteBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FAFAFC"/>
+      <stop offset="100%" stop-color="#F2F2F7"/>
+    </linearGradient>
+
+    <!-- Back Card Cool Frosted Liquid Glass -->
+    <linearGradient id="backGlassFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="55%" stop-color="#EDF3F9" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#DDE7F2" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="backGlassRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="50%" stop-color="#C8D6E5" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.90"/>
+    </linearGradient>
+
+    <!-- Front Card Clear Optical Liquid Glass -->
+    <linearGradient id="frontGlassFill" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#F5F8FC" stop-opacity="0.74"/>
+      <stop offset="100%" stop-color="#E6EEF7" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="frontGlassRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1.0"/>
+      <stop offset="40%" stop-color="#D2DEEC" stop-opacity="0.78"/>
+      <stop offset="75%" stop-color="#B9C9DC" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="frontSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <!-- Clip for Front Card Sheen -->
+    <clipPath id="frontCardClip">
+      <rect x="-346" y="-346" width="692" height="692" rx="82" ry="82"/>
+    </clipPath>
+
+    <!-- Amber Glass Bead -->
+    <radialGradient id="amberBeadGrad" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="38%" stop-color="#FF9F0A"/>
+      <stop offset="85%" stop-color="#E67700"/>
+      <stop offset="100%" stop-color="#C96400"/>
+    </radialGradient>
+
+    <!-- Soft Layered Shadows -->
+    <filter id="backShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#1D2939" flood-opacity="0.10"/>
+    </filter>
+    <filter id="frontShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#1D2939" flood-opacity="0.14"/>
+    </filter>
+    <filter id="beadShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#D97706" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed Unmasked Apple Photos White Gradient Background -->
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#appleWhiteBg)"/>
+
+  <!-- Back Liquid Glass Card (+7 deg) -->
+  <g transform="translate(512 512) rotate(7)" filter="url(#backShadow)">
+    <rect x="-340" y="-340" width="680" height="680" rx="82" ry="82"
+          fill="url(#backGlassFill)" stroke="url(#backGlassRim)" stroke-width="5"/>
+    <rect x="-335" y="-335" width="670" height="670" rx="78" ry="78"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2"/>
+  </g>
+
+  <!-- Front Liquid Glass Card (-2.5 deg) -->
+  <g transform="translate(512 512) rotate(-2.5)" filter="url(#frontShadow)">
+    <rect x="-346" y="-346" width="692" height="692" rx="82" ry="82"
+          fill="url(#frontGlassFill)" stroke="url(#frontGlassRim)" stroke-width="6"/>
+    <!-- Diagonal optical glass sheen -->
+    <g clip-path="url(#frontCardClip)">
+      <polygon points="-380,-380 80,-380 -140,380 -380,380" fill="url(#frontSheen)"/>
+    </g>
+    <!-- Crisp inner rim highlight -->
+    <rect x="-340" y="-340" width="680" height="680" rx="77" ry="77"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.80" stroke-width="2.5"/>
+
+    <!-- Outlined Vector Thai Consonant ก -->
+    <path d="M-169.0588235294118 210.0V92.11764705882352Q-169.0588235294118 47.64705882352939 -151.41176470588238 23.64705882352939Q-133.76470588235296 -0.3529411764706083 -101.29411764705884 -10.235294117647072L-100.58823529411767 -13.058823529411768L-176.11764705882354 -40.58823529411765V-58.94117647058823Q-176.11764705882354 -93.52941176470591 -155.64705882352942 -122.47058823529414Q-135.1764705882353 -151.41176470588238 -95.29411764705884 -168.7058823529412Q-55.411764705882376 -186.0 1.7647058823529278 -186.0Q81.52941176470588 -186.0 128.8235294117647 -148.94117647058823Q176.1176470588235 -111.88235294117646 176.1176470588235 -37.05882352941177V210.0H70.23529411764704V-30.705882352941188Q70.23529411764704 -66.0 51.52941176470587 -83.64705882352942Q32.823529411764696 -101.29411764705884 -1.058823529411768 -101.29411764705884Q-33.529411764705884 -101.29411764705884 -49.764705882352956 -87.52941176470591Q-66.00000000000003 -73.76470588235298 -67.41176470588238 -54.0L-4.588235294117652 -25.058823529411768L-12.352941176470608 20.823529411764696Q-37.764705882352956 22.235294117647044 -50.47058823529413 39.176470588235276Q-63.176470588235304 56.11764705882351 -63.176470588235304 85.05882352941175V210.0Z" fill="#1D1D1F"/>
+
+    <!-- Amber Liquid Glass Bead -->
+    <g filter="url(#beadShadow)">
+      <circle cx="228" cy="-228" r="44" fill="url(#amberBeadGrad)"/>
+      <ellipse cx="215" cy="-242" rx="15" ry="9" transform="rotate(-30 215 -242)" fill="#FFFFFF" fill-opacity="0.72"/>
+      <circle cx="228" cy="-228" r="43" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

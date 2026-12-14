@@ -1,10 +1,10 @@
-# 泰语单词卡 · 测试版 Swift 壳编译（仅测试环境，与正式隔离）
+# 泰语单词卡 · Swift 壳编译（正式 App，2026-12-14 Cao 定直接覆盖正式版）
 #
 # 沿用正式版 1.0.35 的打包方式（CaoXiaoMann/iOS-APP 公开仓）：
 # 无 Xcode 工程，GitHub Actions macos 上 swiftc 直编 arm64 二进制，
 # 手工组 .app 后 zip 成未签名 IPA，走 artifact 下载、用户自签安装。
-# 区别：本 workflow 只编测试壳（bundle com.xiaoman.taiyu.cards.test），
-# 不碰正式 TaiyuCards / 正式后端 / 正式 manifest。
+# 本 workflow 编正式壳：App 名「泰语单词卡」、bundle com.xiaoman.taiyu.cards、
+# 包内正式 Z49 内容 + logo，装上直接覆盖旧正式 App（学习记录容器保留）。
 #
 # 触发：只有手动 workflow_dispatch，没有 push 触发——
 # 推送代码不会自动打包，必须在 GitHub Actions 页面手动点 Run workflow。
@@ -16,7 +16,7 @@
 #                本文件位置不用动。
 # 方案 B：放进已有仓库的子目录时，把本文件移到该仓根 .github/workflows/，
 #                下方 SHELL_DIR 自动探测两种布局，无需改路径。
-name: Build TaiyuCardsTest (Swift shell, test only)
+name: Build TaiyuCards (Swift shell, formal)
 
 on:
   workflow_dispatch:
@@ -25,24 +25,24 @@ permissions:
   contents: read
 
 concurrency:
-  group: taiyu-test-swift-shell
+  group: taiyu-swift-shell-formal
   cancel-in-progress: false
 
 jobs:
-  build-test-shell:
+  build-shell:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Locate test shell sources
+      - name: Locate shell sources
         run: |
           if [ -d "Sources/TaiyuCardsTestApp" ]; then
             echo "SHELL_DIR=." >> "$GITHUB_ENV"
           elif [ -d "test-swift-shell-v31/Sources/TaiyuCardsTestApp" ]; then
             echo "SHELL_DIR=test-swift-shell-v31" >> "$GITHUB_ENV"
           else
-            echo "::error::找不到测试壳源码 Sources/TaiyuCardsTestApp（仓根或 test-swift-shell-v31/ 下）"
+            echo "::error::找不到壳源码 Sources/TaiyuCardsTestApp（仓根或 test-swift-shell-v31/ 下）"
             exit 1
           fi
 
@@ -52,23 +52,19 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           xcrun --sdk iphoneos swiftc --version
 
-      # 隔离守卫：原生壳源码出现正式 bundle/地址直接失败（只允许 .test 与 -test）。
-      # 包内测试网页（Resources/index.html，C73 原样）已知带 10 处正式域名引用
-      # （反馈/TTS/presence/正式 manifest 等，见 Resources/README），是否清掉待拍板，
-      # 这里只警告计数、不拦截编译；拍板清零后可把 Resources 并入硬守卫。
-      - name: Guard - no formal bundle or endpoints in native shell
+      # 正式身份守卫：原生壳必须是正式 bundle/正式 manifest，出现 .test 直接失败。
+      - name: Guard - formal bundle and endpoints in native shell
         run: |
           cd "$SHELL_DIR"
-          if grep -R -n -E 'com\.xiaoman\.taiyu\.cards"|taiyu-cards\.pages\.dev|taiyu-offline\.pages\.dev' Sources; then
-            echo "::error::原生壳引用了正式 bundle/地址，已中止（只允许 .test bundle 与 -test 后端/manifest）"
-            exit 1
+          grep -q 'com.xiaoman.taiyu.cards"' Sources/TaiyuCardsTestApp/Config/TaiyuTestEnvConfig.swift || {
+            echo "::error::原生壳不是正式 bundle"; exit 1; }
+          if grep -R -n -E 'cards\.test|api-test|offline-test' Sources; then
+            echo "::error::原生壳仍引用测试 bundle/后端，已中止"; exit 1
           fi
-          grep -R -n 'taiyu-cards-api-test\|taiyu-offline-test' Sources || {
-            echo "::error::未找到测试后端/manifest 地址，源码可能不是测试壳"; exit 1; }
-          N=$(grep -R -o 'taiyu-cards\.pages\.dev' Resources --exclude=README.md | wc -l | tr -d ' ')
-          if [ "$N" != "0" ]; then
-            echo "::warning::包内测试网页含 $N 处正式域名引用（C73 已知问题，待拍板是否清掉）"
-          fi
+          grep -q 'taiyu-cards.pages.dev/app-content/manifest.json' Sources/TaiyuCardsTestApp/Config/TaiyuTestEnvConfig.swift || {
+            echo "::error::未找到正式 manifest 地址"; exit 1; }
+          test -f Resources/index.html && test -d Resources/assets || {
+            echo "::error::包内正式内容缺失（index/assets）"; exit 1; }
 
       - name: Compile iOS binary (multi-file Swift shell, no Xcode project)
         run: |
@@ -82,26 +78,26 @@ jobs:
             -framework AVFoundation -framework CryptoKit -framework Network \
             -framework StoreKit -framework UserNotifications -framework ActivityKit \
             $(find Sources/TaiyuCardsTestApp -name '*.swift' | sort) \
-            -o TaiyuCardsTestBinary
-          file TaiyuCardsTestBinary
+            -o TaiyuCardsBinary
+          file TaiyuCardsBinary
 
       # Info.plist 与 Xcode/project.yml 保持一致（project.yml 是 XcodeGen 定义，
       # CI 无工程文件，这里按同一份属性生成；改 project.yml 时同步改这里）。
-      - name: Assemble .app bundle (test bundle id)
+      - name: Assemble .app bundle (formal bundle id)
         run: |
           cd "$SHELL_DIR"
-          mkdir -p TaiyuCardsTest.app
-          cp TaiyuCardsTestBinary TaiyuCardsTest.app/TaiyuCardsTest
-          cat > TaiyuCardsTest.app/Info.plist <<'PLIST'
+          mkdir -p TaiyuCards.app
+          cp TaiyuCardsBinary TaiyuCards.app/TaiyuCards
+          cat > TaiyuCards.app/Info.plist <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>CFBundleDisplayName</key><string>泰语单词卡测试</string>
-            <key>CFBundleExecutable</key><string>TaiyuCardsTest</string>
-            <key>CFBundleIdentifier</key><string>com.xiaoman.taiyu.cards.test</string>
+            <key>CFBundleDisplayName</key><string>泰语单词卡</string>
+            <key>CFBundleExecutable</key><string>TaiyuCards</string>
+            <key>CFBundleIdentifier</key><string>com.xiaoman.taiyu.cards</string>
             <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-            <key>CFBundleName</key><string>TaiyuCardsTest</string>
+            <key>CFBundleName</key><string>TaiyuCards</string>
             <key>CFBundleIcons</key>
             <dict><key>CFBundlePrimaryIcon</key><dict>
               <key>CFBundleIconFiles</key>
@@ -109,40 +105,41 @@ jobs:
               <key>UIPrerenderedIcon</key><true/>
             </dict></dict>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>0.1.0</string>
-            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleShortVersionString</key><string>1.0.36</string>
+            <key>CFBundleVersion</key><string>37</string>
             <key>LSRequiresIPhoneOS</key><true/>
+            <key>UILaunchScreen</key><dict/>
             <key>MinimumOSVersion</key><string>16.0</string>
             <key>NSSupportsLiveActivities</key><true/>
-            <key>NSMicrophoneUsageDescription</key><string>跟读录音时使用麦克风（测试版）</string>
-            <key>NSPhotoLibraryUsageDescription</key><string>选择头像或拍照识别图片（测试版）</string>
-            <key>NSCameraUsageDescription</key><string>拍照识别生词（测试版）</string>
+            <key>NSMicrophoneUsageDescription</key><string>跟读录音时使用麦克风</string>
+            <key>NSPhotoLibraryUsageDescription</key><string>选择头像或拍照识别图片</string>
+            <key>NSCameraUsageDescription</key><string>拍照识别生词</string>
             <key>UISupportedInterfaceOrientations</key>
             <array><string>UIInterfaceOrientationPortrait</string></array>
           </dict>
           </plist>
           PLIST
-          plutil -lint TaiyuCardsTest.app/Info.plist
-          # 包内测试网页：Resources 里除 README 外的文件按原目录结构进包
-          # （现为测试版 C73 index.html；assets/ 未进包，断网不完整，见 Resources/README）。
-          (cd Resources && tar cf - --exclude README.md .) | (cd TaiyuCardsTest.app && tar xf -)
-          if [ ! -f TaiyuCardsTest.app/index.html ]; then
-            echo "::warning::包内无测试版 index.html，本包打开是占位页"
-          elif [ ! -d TaiyuCardsTest.app/assets ]; then
-            echo "::warning::包内有 index.html 但无 assets/，词库/引擎加载不到，断网不完整（assets 进包方式待拍板）"
+          plutil -lint TaiyuCards.app/Info.plist
+          # 包内正式网页：Resources 里除 README 外的文件按原目录结构进包
+          # （正式 Z49 index.html + assets 非音频完整包，音频走音频站）。
+          (cd Resources && tar cf - --exclude README.md .) | (cd TaiyuCards.app && tar xf -)
+          if [ ! -f TaiyuCards.app/index.html ]; then
+            echo "::error::包内无 index.html"; exit 1
+          elif [ ! -d TaiyuCards.app/assets ]; then
+            echo "::error::包内无 assets/，词库加载不到"; exit 1
           fi
           # AppIcon：第二个带说明 logo 包（logo-clear-day-1024 透明前景）合成
           # #FAFAFC->#F2F2F6 底板，各尺寸 PNG 在 AppIcon/，进 .app 根目录。
-          cp AppIcon/*.png TaiyuCardsTest.app/
-          test -f TaiyuCardsTest.app/AppIcon60x60@3x.png || { echo "::error::AppIcon 缺失"; exit 1; }
-          ls -la TaiyuCardsTest.app/
+          cp AppIcon/*.png TaiyuCards.app/
+          test -f TaiyuCards.app/AppIcon60x60@3x.png || { echo "::error::AppIcon 缺失"; exit 1; }
+          ls -la TaiyuCards.app/
 
       # 未签名 IPA 与正式版同法：Payload/ zip。自签时按 entitlements 注入
       # aps-environment=development（推送能力仍需开发者账号，见壳 README 卡点）。
       - name: Package IPA (unsigned, for self-signing)
         run: |
           cd "$SHELL_DIR"
-          cat > TaiyuCardsTest.entitlements <<'ENT'
+          cat > TaiyuCards.entitlements <<'ENT'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -153,26 +150,26 @@ jobs:
           ENT
           rm -rf Payload
           mkdir -p Payload
-          cp -r TaiyuCardsTest.app Payload/
-          zip -q -r -X TaiyuCardsTest-unsigned.ipa Payload
-          (cd Payload && zip -q -r -X ../TaiyuCardsTest.app.zip TaiyuCardsTest.app)
-          ls -la TaiyuCardsTest-unsigned.ipa TaiyuCardsTest.app.zip
+          cp -r TaiyuCards.app Payload/
+          zip -q -r -X TaiyuCards-unsigned.ipa Payload
+          (cd Payload && zip -q -r -X ../TaiyuCards.app.zip TaiyuCards.app)
+          ls -la TaiyuCards-unsigned.ipa TaiyuCards.app.zip
 
       - name: Sanity check
         run: |
           cd "$SHELL_DIR"
-          unzip -l TaiyuCardsTest-unsigned.ipa
-          file Payload/TaiyuCardsTest.app/TaiyuCardsTest
+          unzip -l TaiyuCards-unsigned.ipa
+          file Payload/TaiyuCards.app/TaiyuCards
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' \
-            Payload/TaiyuCardsTest.app/Info.plist
+            Payload/TaiyuCards.app/Info.plist
 
-      - name: Upload test IPA artifact
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TaiyuCardsTest-IPA-unsigned
+          name: TaiyuCards-IPA-unsigned
           path: |
-            ${{ env.SHELL_DIR }}/TaiyuCardsTest-unsigned.ipa
-            ${{ env.SHELL_DIR }}/TaiyuCardsTest.app.zip
-            ${{ env.SHELL_DIR }}/TaiyuCardsTest.entitlements
+            ${{ env.SHELL_DIR }}/TaiyuCards-unsigned.ipa
+            ${{ env.SHELL_DIR }}/TaiyuCards.app.zip
+            ${{ env.SHELL_DIR }}/TaiyuCards.entitlements
           if-no-files-found: error
           retention-days: 14

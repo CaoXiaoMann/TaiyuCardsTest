@@ -1,3 +1,11 @@
+# 泰语单词卡 · Swift 原生壳（正式 App，2026-12-14 Cao 定直接覆盖正式版）
+
+- App 名：泰语单词卡；Bundle ID：`com.xiaoman.taiyu.cards`（正式，装上覆盖旧正式 App）
+- 版本：1.0.36 (37)；包内正式 Z49 内容 + assets + logo（AppIcon/），热更新吃正式 manifest
+- 旧测试身份（.test bundle / 测试后端 / C73 内容）已全部换掉。
+
+---
+
 # 泰语单词卡 · 测试版 Swift 原生壳（仅测试环境，与正式隔离）
 
 整理日期：2026-12-14。Cao 定：App 用 Swift 写、Web 单独维护，先优化测试服换 Swift，正式不变。
