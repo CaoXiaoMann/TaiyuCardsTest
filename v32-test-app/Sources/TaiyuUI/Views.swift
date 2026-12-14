@@ -1,3 +1,4 @@
+#if os(iOS)
 import SwiftUI
 import UIKit
 import TaiyuEngine
@@ -353,3 +354,5 @@ public struct SettingsView: View {
         }
     }
 }
+
+#endif
