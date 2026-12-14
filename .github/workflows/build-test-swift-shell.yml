@@ -102,6 +102,12 @@ jobs:
             <key>CFBundleIdentifier</key><string>com.xiaoman.taiyu.cards.test</string>
             <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
             <key>CFBundleName</key><string>TaiyuCardsTest</string>
+            <key>CFBundleIcons</key>
+            <dict><key>CFBundlePrimaryIcon</key><dict>
+              <key>CFBundleIconFiles</key>
+              <array><string>AppIcon20x20</string><string>AppIcon29x29</string><string>AppIcon40x40</string><string>AppIcon60x60</string><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array>
+              <key>UIPrerenderedIcon</key><true/>
+            </dict></dict>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>0.1.0</string>
             <key>CFBundleVersion</key><string>1</string>
@@ -125,8 +131,10 @@ jobs:
           elif [ ! -d TaiyuCardsTest.app/assets ]; then
             echo "::warning::包内有 index.html 但无 assets/，词库/引擎加载不到，断网不完整（assets 进包方式待拍板）"
           fi
-          # 测试壳暂无 AppIcon 资源（不借用正式图标）；自签安装显示占位图标。
-          echo "::warning::测试壳无 AppIcon，本包为占位图标"
+          # AppIcon：第二个带说明 logo 包（logo-clear-day-1024 透明前景）合成
+          # #FAFAFC->#F2F2F6 底板，各尺寸 PNG 在 AppIcon/，进 .app 根目录。
+          cp AppIcon/*.png TaiyuCardsTest.app/
+          test -f TaiyuCardsTest.app/AppIcon60x60@3x.png || { echo "::error::AppIcon 缺失"; exit 1; }
           ls -la TaiyuCardsTest.app/
 
       # 未签名 IPA 与正式版同法：Payload/ zip。自签时按 entitlements 注入
