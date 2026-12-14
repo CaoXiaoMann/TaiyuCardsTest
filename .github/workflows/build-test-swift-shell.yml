@@ -3,7 +3,7 @@
 # 沿用正式版 1.0.35 的打包方式（CaoXiaoMann/iOS-APP 公开仓）：
 # 无 Xcode 工程，GitHub Actions macos 上 swiftc 直编 arm64 二进制，
 # 手工组 .app 后 zip 成未签名 IPA，走 artifact 下载、用户自签安装。
-# 本 workflow 编正式壳：App 名「泰语单词卡」、bundle com.xiaoman.taiyu.cards、
+# 本 workflow 编正式壳：App 名「Thai Cards」、bundle com.xiaoman.taiyu.cards、
 # 包内正式 Z49 内容 + logo，装上直接覆盖旧正式 App（学习记录容器保留）。
 #
 # 触发：只有手动 workflow_dispatch，没有 push 触发——
@@ -16,7 +16,7 @@
 #                本文件位置不用动。
 # 方案 B：放进已有仓库的子目录时，把本文件移到该仓根 .github/workflows/，
 #                下方 SHELL_DIR 自动探测两种布局，无需改路径。
-name: Build TaiyuCards (Swift shell, formal)
+name: Build Thai Cards (Swift shell, formal)
 
 on:
   workflow_dispatch:
@@ -93,11 +93,11 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>CFBundleDisplayName</key><string>泰语单词卡</string>
+            <key>CFBundleDisplayName</key><string>Thai Cards</string>
             <key>CFBundleExecutable</key><string>TaiyuCards</string>
             <key>CFBundleIdentifier</key><string>com.xiaoman.taiyu.cards</string>
             <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-            <key>CFBundleName</key><string>TaiyuCards</string>
+            <key>CFBundleName</key><string>Thai Cards</string>
             <key>CFBundleIcons</key>
             <dict><key>CFBundlePrimaryIcon</key><dict>
               <key>CFBundleIconFiles</key>
@@ -105,8 +105,8 @@ jobs:
               <key>UIPrerenderedIcon</key><true/>
             </dict></dict>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>1.0.36</string>
-            <key>CFBundleVersion</key><string>37</string>
+            <key>CFBundleShortVersionString</key><string>1.0.37</string>
+            <key>CFBundleVersion</key><string>38</string>
             <key>LSRequiresIPhoneOS</key><true/>
             <key>UILaunchScreen</key><dict/>
             <key>MinimumOSVersion</key><string>16.0</string>
@@ -151,14 +151,14 @@ jobs:
           rm -rf Payload
           mkdir -p Payload
           cp -r TaiyuCards.app Payload/
-          zip -q -r -X TaiyuCards-unsigned.ipa Payload
+          zip -q -r -X "Thai Cards.ipa" Payload
           (cd Payload && zip -q -r -X ../TaiyuCards.app.zip TaiyuCards.app)
-          ls -la TaiyuCards-unsigned.ipa TaiyuCards.app.zip
+          ls -la "Thai Cards.ipa" TaiyuCards.app.zip
 
       - name: Sanity check
         run: |
           cd "$SHELL_DIR"
-          unzip -l TaiyuCards-unsigned.ipa
+          unzip -l "Thai Cards.ipa"
           file Payload/TaiyuCards.app/TaiyuCards
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' \
             Payload/TaiyuCards.app/Info.plist
@@ -166,9 +166,9 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TaiyuCards-IPA-unsigned
+          name: Thai-Cards-IPA
           path: |
-            ${{ env.SHELL_DIR }}/TaiyuCards-unsigned.ipa
+            ${{ env.SHELL_DIR }}/Thai Cards.ipa
             ${{ env.SHELL_DIR }}/TaiyuCards.app.zip
             ${{ env.SHELL_DIR }}/TaiyuCards.entitlements
           if-no-files-found: error
