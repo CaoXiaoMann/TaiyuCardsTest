@@ -1,3 +1,4 @@
+#if os(iOS)
 import SwiftUI
 import TaiyuUI
 
@@ -25,3 +26,5 @@ public struct TaiyuCardsApp: App {
         }
     }
 }
+
+#endif
