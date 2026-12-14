@@ -39,7 +39,7 @@ public final class ApiClient: @unchecked Sendable {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let tok = authToken { req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
-        req.httpBody = Data("{"dedup":"ip_hash"}".utf8)
+        req.httpBody = Data(#"{"dedup":"ip_hash"}"#.utf8)
         let (data, _) = try await URLSession.shared.data(for: req)
         return try JSONDecoder().decode(PresenceResponse.self, from: data)
     }
