@@ -1,0 +1,43 @@
+# XcodeGen 工程定义（测试壳专用）。本机无 Xcode，未生成 .xcodeproj、未编译验证。
+# 在 Mac 上：brew install xcodegen && cd 本目录上级 && xcodegen generate --spec Xcode/project.yml
+# 然后用 Xcode 打开 TaiyuCardsTest.xcodeproj，选真机/模拟器运行；不要在此打包 IPA 交付。
+name: TaiyuCardsTest
+options:
+  bundleIdPrefix: com.xiaoman.taiyu
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  TaiyuCardsTest:
+    type: application
+    platform: iOS
+    sources:
+      - path: ../Sources/TaiyuCardsTestApp
+      - path: ../Resources
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 泰语单词卡测试
+                UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSSupportsLiveActivities: true
+        NSMicrophoneUsageDescription: 跟读录音时使用麦克风（测试版）
+        NSPhotoLibraryUsageDescription: 选择头像或拍照识别图片（测试版）
+        NSCameraUsageDescription: 拍照识别生词（测试版）
+    entitlements:
+      path: TaiyuCardsTest.entitlements
+      properties:
+        aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xiaoman.taiyu.cards.test
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        # 语言模式只有 5.0/6.0 等档位，5.9 是工具链版本、写这里 Xcode 不认。
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        # 签名团队在 Xcode 里选自己的 Apple ID / 开发者账号，不写死进仓库。
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      storeKitConfiguration: TaiyuCardsTest.storekit
+# 灵动岛还需单独加 Widget Extension target（Live Activity 界面），本定义未含，属待办。

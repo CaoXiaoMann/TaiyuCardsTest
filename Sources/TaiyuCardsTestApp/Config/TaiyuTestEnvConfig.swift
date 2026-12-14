@@ -1,0 +1,43 @@
+import Foundation
+
+/// 测试环境配置（与正式隔离，硬规矩见《测试版-测试服换Swift优化计划-20261214》）。
+/// 测试包只吃测试 manifest / 测试后端 / 沙盒内购，禁止指向正式。
+public enum TaiyuTestEnvConfig {
+    public static let bundleId = "com.xiaoman.taiyu.cards.test"
+    public static let productId = "com.xiaoman.taiyu.cards.pro.monthly" // ¥5.99/月，沙盒不真实扣费
+    public static let apiBase = "https://taiyu-cards-api-test.wangdelei1997.workers.dev"
+    public static let offlineManifestUrl = "https://taiyu-offline-test.pages.dev/manifest.json"
+    public static let isSandbox = true
+
+    /// 壳自身版本，manifest 的 minShellVersion 与它比较；低于要求回报 shellTooOld。
+    public static var shellVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0-test"
+    }
+
+    /// 热更新内容落地目录：Application Support/taiyu-test-content/
+    /// current.txt 记录当前生效版本目录名，下载校验通过后才切换（原子替换指针）。
+    public static var contentRoot: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("taiyu-test-content", isDirectory: true)
+    }
+
+    /// 内容版本号只能是单个安全目录名（防 manifest / current.txt 路径穿越，如 "../"）。
+    public static func isSafeContentVersion(_ version: String) -> Bool {
+        !version.isEmpty && version != "." && version != ".."
+            && version.allSatisfy { $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" || $0 == "-" }
+    }
+
+    public static var currentContentDir: URL? {
+        let pointer = contentRoot.appendingPathComponent("current.txt")
+        guard let raw = try? String(contentsOf: pointer, encoding: .utf8) else { return nil }
+        let version = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isSafeContentVersion(version) else { return nil }
+        let dir = contentRoot.appendingPathComponent(version, isDirectory: true)
+        return FileManager.default.fileExists(atPath: dir.appendingPathComponent("index.html").path) ? dir : nil
+    }
+
+    public static var currentContentVersion: String? {
+        currentContentDir?.lastPathComponent
+    }
+}

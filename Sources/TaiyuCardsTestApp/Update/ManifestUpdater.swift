@@ -1,0 +1,172 @@
+import CryptoKit
+import Foundation
+import Network
+
+/// 测试 manifest 热更新检查 + 下载落地（不吃正式 manifest）。
+/// 期望清单格式（测试离线站发布时按此生成；服务端现只有离线包 packs 形态，
+/// 内容热更新清单尚未发布，属卡点，见 README）：
+///   { "version": "C72", "minShellVersion": "0.1.0",
+///     "files": [ { "path": "index.html", "url": "https://…/index.html",
+///                  "sha256": "<hex>", "size": 123456 } ] }
+/// 状态回调对齐网页 __taiyuUpdateStatus 已登记字段：
+///   {state: downloading|upToDate|readyToApply|shellTooOld|failed|deferredCellular,
+///    progress: 0…1, currentVersion: String, lastCheck: ISO8601}
+/// 下载到 taiyu-test-content/<version>/，逐文件 sha256 校验全过才切 current.txt，
+/// 失败保留旧版；新版下次启动生效（readyToApply），不热替换正在跑的页面。
+@MainActor
+public final class ManifestUpdater {
+    public var onStatus: ((_ payload: [String: Any]) -> Void)?
+    private var checking = false
+
+    private struct Manifest: Decodable {
+        struct FileEntry: Decodable {
+            let path: String
+            let url: String
+            let sha256: String?
+            let size: Int64?
+        }
+        let version: String
+        let minShellVersion: String?
+        let files: [FileEntry]
+    }
+
+    public func checkAndDownload() {
+        guard !checking else { return }
+        checking = true
+        Task { [weak self] in
+            await self?.run()
+            self?.checking = false
+        }
+    }
+
+    private func report(_ state: String, progress: Double = 0) {
+        onStatus?([
+            "state": state,
+            "progress": progress.isFinite ? min(1, max(0, progress)) : 0,
+            "currentVersion": TaiyuTestEnvConfig.currentContentVersion ?? "包内版",
+            "lastCheck": ISO8601DateFormatter().string(from: Date()),
+            "env": "test_sandbox",
+        ])
+    }
+
+    private func run() async {
+        guard let manifestURL = URL(string: TaiyuTestEnvConfig.offlineManifestUrl) else {
+            report("failed"); return
+        }
+        do {
+            var req = URLRequest(url: manifestURL)
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                report("failed"); return
+            }
+            let manifest = try JSONDecoder().decode(Manifest.self, from: data)
+            // version 会拼进本地目录名，先验安全字符集防路径穿越。
+            guard TaiyuTestEnvConfig.isSafeContentVersion(manifest.version),
+                  !manifest.files.isEmpty else {
+                report("failed"); return
+            }
+            if let minShell = manifest.minShellVersion,
+               TaiyuTestEnvConfig.shellVersion.compare(minShell, options: .numeric) == .orderedAscending {
+                report("shellTooOld"); return
+            }
+            if manifest.version == TaiyuTestEnvConfig.currentContentVersion {
+                report("upToDate"); return
+            }
+            let total = manifest.files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
+            if total > 5 * 1024 * 1024, await isExpensivePath() {
+                report("deferredCellular"); return
+            }
+            try await download(manifest)
+            report("readyToApply", progress: 1)
+        } catch {
+            report("failed")
+        }
+    }
+
+    private func download(_ manifest: Manifest) async throws {
+        let fm = FileManager.default
+        let staging = TaiyuTestEnvConfig.contentRoot
+            .appendingPathComponent("staging-\(manifest.version)", isDirectory: true)
+        let dest = TaiyuTestEnvConfig.contentRoot
+            .appendingPathComponent(manifest.version, isDirectory: true)
+        do {
+            try? fm.removeItem(at: staging)
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            let totalBytes = manifest.files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
+            var doneBytes: Int64 = 0
+            for entry in manifest.files {
+                // 防路径穿越：path 逐段验，不许空段/"."/".."，不许绝对路径；
+                // 热更新内容等同代码，下载地址只许 https，sha256 必填且须是 64 位 hex。
+                let components = entry.path.split(separator: "/", omittingEmptySubsequences: false)
+                guard !entry.path.hasPrefix("/"),
+                      !components.isEmpty,
+                      components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
+                      let fileURL = URL(string: entry.url), fileURL.scheme == "https",
+                      let expected = entry.sha256?.lowercased(), expected.count == 64,
+                      expected.allSatisfy({ $0.isHexDigit })
+                else { throw URLError(.badURL) }
+                let (tmp, response) = try await URLSession.shared.download(from: fileURL)
+                defer { try? fm.removeItem(at: tmp) } // move 成功后路径不存在，无副作用
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    throw URLError(.badServerResponse)
+                }
+                // 哈希在 nonisolated async 里算，不在 MainActor 上同步读大文件卡 UI。
+                let digest = try await Self.sha256Hex(of: tmp)
+                guard digest == expected else { throw URLError(.cannotDecodeContentData) }
+                let actualSize = (try? fm.attributesOfItem(atPath: tmp.path)[.size] as? NSNumber)?
+                    .int64Value ?? entry.size ?? 0
+                let target = staging.appendingPathComponent(entry.path)
+                try fm.createDirectory(at: target.deletingLastPathComponent(),
+                                       withIntermediateDirectories: true)
+                try? fm.removeItem(at: target)
+                try fm.moveItem(at: tmp, to: target)
+                doneBytes += actualSize
+                report("downloading",
+                       progress: totalBytes > 0 ? Double(doneBytes) / Double(totalBytes) : 0)
+            }
+            guard fm.fileExists(atPath: staging.appendingPathComponent("index.html").path) else {
+                throw URLError(.fileDoesNotExist)
+            }
+            try? fm.removeItem(at: dest)
+            try fm.moveItem(at: staging, to: dest)
+            try manifest.version.write(
+                to: TaiyuTestEnvConfig.contentRoot.appendingPathComponent("current.txt"),
+                atomically: true, encoding: .utf8)
+        } catch {
+            try? fm.removeItem(at: staging) // 失败不留半截 staging，旧版 current 不动
+            throw error
+        }
+    }
+
+    private nonisolated static func sha256Hex(of url: URL) async throws -> String {
+        SHA256.hash(data: try Data(contentsOf: url))
+            .map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func isExpensivePath() async -> Bool {
+        // 只 resume 一次的闸门：handler 可能在 monitor 队列上多次触发，
+        // 用锁盒而不是捕获 var（并发闭包捕获可变变量 Swift 6 报错）。
+        final class ResumeGate: @unchecked Sendable {
+            private let lock = NSLock()
+            private var resumed = false
+            func claim() -> Bool {
+                lock.lock(); defer { lock.unlock() }
+                if resumed { return false }
+                resumed = true
+                return true
+            }
+        }
+        let gate = ResumeGate()
+        return await withCheckedContinuation { continuation in
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { path in
+                guard gate.claim() else { return }
+                monitor.pathUpdateHandler = nil // 断开 monitor↔handler 引用环
+                monitor.cancel()
+                continuation.resume(returning: path.isExpensive)
+            }
+            monitor.start(queue: DispatchQueue(label: "taiyu.path-monitor"))
+        }
+    }
+}
