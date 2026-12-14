@@ -110,7 +110,7 @@ public enum ThaiEngine {
     /// 整词打字顺序生成：前置元音 -> 辅音 -> 上/下组合元音与 -ำ -> 声调符 -> 后置元音 -> 尾辅音 -> ์/ๆ
     public static func generateTypingOrder(_ thai: String) -> [TypingUnit] {
         var out: [TypingUnit] = []
-        let chars = Array(thai)
+        let chars = thai.unicodeScalars.map { Character($0) }
         var i = 0
         while i < chars.count {
             let ch = chars[i]
@@ -135,7 +135,7 @@ public enum ThaiEngine {
     }
 
     public static func analyzeSyllable(_ syl: String, roman: String = "") -> SyllableBreakdown {
-        let chars = Array(syl)
+        let chars = syl.unicodeScalars.map { Character($0) }
         var initial: Character = "ก"
         var initialFound = false
         var vowelLen: ThaiVowelLength = .long
