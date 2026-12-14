@@ -13,4 +13,4 @@ jobs:
         run: swift test
       - name: Build Package
         working-directory: v32-test-app
-        run: swift build -c release
+        run: xcodebuild build -scheme TaiyuUI -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
