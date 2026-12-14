@@ -1,7 +1,7 @@
 # 泰语单词卡 · Swift 原生壳（正式 App，2026-12-14 Cao 定直接覆盖正式版）
 
-- App 名：泰语单词卡；Bundle ID：`com.xiaoman.taiyu.cards`（正式，装上覆盖旧正式 App）
-- 版本：1.0.36 (37)；包内正式 Z49 内容 + assets + logo（AppIcon/），热更新吃正式 manifest
+- App 名：Thai Cards；Bundle ID：`com.xiaoman.taiyu.cards`（正式，装上覆盖旧正式 App）
+- 版本：1.0.37 (38)；交付文件名：`Thai Cards.ipa`；包内正式 Z49 内容 + assets + logo（AppIcon/），热更新吃正式 manifest
 - 旧测试身份（.test bundle / 测试后端 / C73 内容）已全部换掉。
 
 ---
