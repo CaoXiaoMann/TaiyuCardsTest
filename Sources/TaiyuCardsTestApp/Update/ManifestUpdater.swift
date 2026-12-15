@@ -15,6 +15,8 @@ import Network
 public final class ManifestUpdater {
     public var onStatus: ((_ payload: [String: Any]) -> Void)?
     private var checking = false
+    private var lastCheckAt: Date?
+    private var retryMonitor: NWPathMonitor?
 
     private struct Manifest: Decodable {
         struct FileEntry: Decodable {
@@ -28,20 +30,44 @@ public final class ManifestUpdater {
         let files: [FileEntry]
     }
 
-    public func checkAndDownload() {
+    /// force=true 为用户手动点「检查更新」，不受节流限制；
+    /// 自动检查（页面加载、回前台、网络恢复）10 分钟内只跑一次，避免反复拉清单。
+    public func checkAndDownload(force: Bool = false) {
         guard !checking else { return }
+        if !force, let last = lastCheckAt, Date().timeIntervalSince(last) < 600 {
+            return
+        }
         checking = true
+        lastCheckAt = Date()
         Task { [weak self] in
             await self?.run()
             self?.checking = false
         }
     }
 
+    /// 蜂窝/低数据被推迟后，监听网络变化：切到非计费网络自动重试一次，
+    /// 不再只能等下次冷启动（2026-12-15 机制修复）。
+    private func scheduleRetryWhenUnmetered() {
+        retryMonitor?.cancel()
+        let monitor = NWPathMonitor()
+        retryMonitor = monitor
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied, !path.isExpensive else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.retryMonitor === monitor else { return }
+                self.retryMonitor?.cancel()
+                self.retryMonitor = nil
+                self.checkAndDownload(force: true)
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "taiyu.path-retry"))
+    }
+
     private func report(_ state: String, progress: Double = 0) {
         onStatus?([
             "state": state,
             "progress": progress.isFinite ? min(1, max(0, progress)) : 0,
-            "currentVersion": TaiyuTestEnvConfig.currentContentVersion ?? "包内版",
+            "currentVersion": TaiyuTestEnvConfig.effectiveContentVersion,
             "lastCheck": ISO8601DateFormatter().string(from: Date()),
             "env": "production",
         ])
@@ -68,21 +94,56 @@ public final class ManifestUpdater {
                TaiyuTestEnvConfig.shellVersion.compare(minShell, options: .numeric) == .orderedAscending {
                 report("shellTooOld"); return
             }
-            if manifest.contentVersion == (TaiyuTestEnvConfig.currentContentVersion ?? TaiyuTestEnvConfig.bundledContentVersion) {
+            // 不降级：清单版本不比当前生效版新就是最新（包内 Z58 时旧清单不回退）。
+            guard TaiyuTestEnvConfig.isVersion(
+                manifest.contentVersion,
+                newerThan: TaiyuTestEnvConfig.effectiveContentVersion) else {
                 report("upToDate"); return
             }
-            let total = manifest.files.reduce(Int64(0)) { $0 + ($1.size ?? 0) }
-            if total > 5 * 1024 * 1024, await isExpensivePath() {
-                report("deferredCellular"); return
+            // 增量：哈希未变的文件从已下载版/包内版复用，只下变了的
+            // （常态 index/engine 约 1.3MB），蜂窝 5MB 门槛按实际下载量算，
+            // 不再每版全量 20.9MB 永远过不了门槛（2026-12-15 机制修复）。
+            let reuse = await planReuse(manifest)
+            let downloadBytes = manifest.files
+                .filter { reuse[$0.path] == nil }
+                .reduce(Int64(0)) { $0 + ($1.size ?? 0) }
+            if downloadBytes > 5 * 1024 * 1024, await isExpensivePath() {
+                report("deferredCellular")
+                scheduleRetryWhenUnmetered()
+                return
             }
-            try await download(manifest)
+            try await download(manifest, reuse: reuse)
             report("readyToApply", progress: 1)
         } catch {
             report("failed")
         }
     }
 
-    private func download(_ manifest: Manifest) async throws {
+    /// 逐文件找可复用本地副本：先已下载版、后包内版，sha256 与清单一致才复用。
+    private func planReuse(_ manifest: Manifest) async -> [String: URL] {
+        var reuse: [String: URL] = [:]
+        let roots = [TaiyuTestEnvConfig.currentContentDir,
+                     TaiyuTestEnvConfig.bundledContentDir].compactMap { $0 }
+        for entry in manifest.files {
+            guard let expected = entry.sha256?.lowercased(), expected.count == 64 else { continue }
+            let components = entry.path.split(separator: "/", omittingEmptySubsequences: false)
+            guard !entry.path.hasPrefix("/"),
+                  components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
+            else { continue }
+            for root in roots {
+                let candidate = root.appendingPathComponent(entry.path)
+                guard FileManager.default.fileExists(atPath: candidate.path),
+                      let digest = try? await Self.sha256Hex(of: candidate),
+                      digest == expected
+                else { continue }
+                reuse[entry.path] = candidate
+                break
+            }
+        }
+        return reuse
+    }
+
+    private func download(_ manifest: Manifest, reuse: [String: URL]) async throws {
         let fm = FileManager.default
         let staging = TaiyuTestEnvConfig.contentRoot
             .appendingPathComponent("staging-\(manifest.contentVersion)", isDirectory: true)
@@ -104,6 +165,18 @@ public final class ManifestUpdater {
                       let expected = entry.sha256?.lowercased(), expected.count == 64,
                       expected.allSatisfy({ $0.isHexDigit })
                 else { throw URLError(.badURL) }
+                let target = staging.appendingPathComponent(entry.path)
+                try fm.createDirectory(at: target.deletingLastPathComponent(),
+                                       withIntermediateDirectories: true)
+                // 增量复用：本地副本哈希已在 planReuse 验过，直接拷贝不下载。
+                if let local = reuse[entry.path] {
+                    try? fm.removeItem(at: target)
+                    try fm.copyItem(at: local, to: target)
+                    doneBytes += entry.size ?? 0
+                    report("downloading",
+                           progress: totalBytes > 0 ? Double(doneBytes) / Double(totalBytes) : 0)
+                    continue
+                }
                 let (tmp, response) = try await URLSession.shared.download(from: fileURL)
                 defer { try? fm.removeItem(at: tmp) } // move 成功后路径不存在，无副作用
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
@@ -114,9 +187,6 @@ public final class ManifestUpdater {
                 guard digest == expected else { throw URLError(.cannotDecodeContentData) }
                 let actualSize = (try? fm.attributesOfItem(atPath: tmp.path)[.size] as? NSNumber)?
                     .int64Value ?? entry.size ?? 0
-                let target = staging.appendingPathComponent(entry.path)
-                try fm.createDirectory(at: target.deletingLastPathComponent(),
-                                       withIntermediateDirectories: true)
                 try? fm.removeItem(at: target)
                 try fm.moveItem(at: tmp, to: target)
                 doneBytes += actualSize
