@@ -753,11 +753,12 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       .sheet-scrim {
         position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(20, 20, 15, .38);
         /* 关闭态 visibility:hidden 同 .scrim：防 iOS 玻璃采色污染顶边 */
-        opacity: 0; display: none; pointer-events: none; transition: opacity .24s ease; z-index: 60;
+        opacity: 0; display: none; pointer-events: none; transition: opacity .24s ease; z-index: 65;
       }
       .sheet-scrim.show { opacity: 1; display: block; pointer-events: auto; }
+      html.book-sheet-open .tabbar { display: none !important; }
       .book-sheet {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 66;
         background: var(--bg); border-radius: 22px 22px 0 0;
         box-shadow: 0 -12px 32px rgba(40, 38, 25, .18);
         padding: 16px 18px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -4345,13 +4346,14 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   .splash.leaving{opacity:0;transform:scale(1.025);pointer-events:none;transition:opacity .38s ease,transform .38s ease}
   @keyframes splashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
   .splash-mark{position:relative;width:min(208px,58vw);aspect-ratio:1;display:grid;place-items:center}
-  .splash-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .splash-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);animation:splashRingSpin 1.35s linear infinite}
   .splash-ring circle{fill:none;stroke-linecap:round}
-  .splash-ring .ring-bg{stroke:var(--line);stroke-width:4}
+  .splash-ring .ring-bg{stroke:var(--line);stroke-width:4;opacity:.55}
   .splash-ring .ring-draw{stroke:var(--green);stroke-width:5;stroke-dasharray:408;stroke-dashoffset:408;
     animation:splashDraw .95s cubic-bezier(.65,0,.25,1) .08s forwards}
-  @keyframes splashDraw{to{stroke-dashoffset:0}}
-  .splash-logo-wrap{position:relative;width:73%;aspect-ratio:1;border-radius:26%;overflow:hidden;
+  @keyframes splashDraw{0%{stroke-dashoffset:408}70%{stroke-dashoffset:96}100%{stroke-dashoffset:0}}
+  @keyframes splashRingSpin{to{transform:rotate(270deg)}}
+  .splash-logo-wrap{position:relative;width:58%;aspect-ratio:1;border-radius:26%;overflow:hidden;
     box-shadow:0 18px 40px rgba(160,90,20,.22),inset 0 1px 0 rgba(255,255,255,.8);
     animation:splashPop .95s cubic-bezier(.22,1.35,.32,1) both}
   .splash-logo-wrap img{width:100%;height:100%;display:block;object-fit:cover}
@@ -4380,7 +4382,7 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
     text-align:center;font-size:12.5px;color:var(--muted);animation:splashUp .6s ease .9s both}
   @media (prefers-reduced-motion:reduce){
     .splash{animation:splashAutoHide .2s ease .5s forwards}
-    .splash-ring .ring-draw,.splash-logo-wrap,.splash-logo-wrap::after,
+    .splash-ring,.splash-ring .ring-draw,.splash-logo-wrap,.splash-logo-wrap::after,
     .splash-title,.splash-sub,.splash-parts span,.splash-skip{animation:none}
     .splash-ring .ring-draw{stroke-dashoffset:0}
   }
@@ -4730,50 +4732,53 @@ html[data-theme="dark"] .tab-glider {
 #settingsScreen .set-grid .set-tile { min-height: 108px; }
 html.native-tab-ready .tabbar { display: none !important; }
 .tabbar { touch-action: pan-y; }
-/* 蓝色玻璃底 + 对齐 App Store 液态玻璃气泡：拖动时内部极清透、折射提亮、气泡膨胀+镜面高光边 */
+/* 中性液态玻璃底：只让选中图标与文字变蓝，Tab 栏背景保持中性磨砂玻璃 */
 .tabbar::after,
 html[data-theme="light"] .tabbar::after {
-  background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,253,248,.58)), rgba(255,253,248,.58);
-  border-color: rgba(255,255,255,.78);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  backdrop-filter: blur(36px) saturate(190%);
+  background: linear-gradient(150deg, rgba(255,255,255,.76), rgba(250,248,243,.62) 55%, rgba(255,255,255,.72));
+  border-color: rgba(255,255,255,.82);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.88), inset 0 -1px 0 rgba(38,32,25,.05), 0 14px 36px rgba(38,32,25,.14);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  backdrop-filter: blur(36px) saturate(180%);
 }
 html[data-theme="dark"] .tabbar::after {
-  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05)), rgba(34,34,38,.66);
-  border-color: rgba(255,255,255,.14);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  backdrop-filter: blur(36px) saturate(190%);
+  background: linear-gradient(150deg, rgba(48,48,52,.72), rgba(28,28,32,.64) 55%, rgba(42,42,46,.70));
+  border-color: rgba(255,255,255,.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 36px rgba(0,0,0,.48);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  backdrop-filter: blur(36px) saturate(180%);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .tabbar::after {
-    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05)), rgba(34,34,38,.66);
-    border-color: rgba(255,255,255,.14);
-    -webkit-backdrop-filter: blur(36px) saturate(190%);
-    backdrop-filter: blur(36px) saturate(190%);
+    background: linear-gradient(150deg, rgba(48,48,52,.72), rgba(28,28,32,.64) 55%, rgba(42,42,46,.70));
+    border-color: rgba(255,255,255,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 36px rgba(0,0,0,.48);
+    -webkit-backdrop-filter: blur(36px) saturate(180%);
+    backdrop-filter: blur(36px) saturate(180%);
   }
 }
 .tabbar.is-dragging .tab-glider {
   transition: scale 180ms cubic-bezier(.22,1.25,.36,1), background 140ms ease, box-shadow 140ms ease, border-color 140ms ease !important;
-  scale: 1.12 1.18;
-  -webkit-backdrop-filter: brightness(1.16) saturate(140%) contrast(1.06);
-  backdrop-filter: brightness(1.16) saturate(140%) contrast(1.06);
+  scale: 1.08 1.14;
+  -webkit-backdrop-filter: brightness(1.15) saturate(135%) contrast(1.06);
+  backdrop-filter: brightness(1.15) saturate(135%) contrast(1.06);
 }
 .tabbar.is-dragging .tab-glider,
 html[data-theme="light"] .tabbar.is-dragging .tab-glider {
-  background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.10) 52%, rgba(255,255,255,.14));
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.12) 52%, rgba(255,255,255,.24));
   border-color: rgba(255,255,255,.94);
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.96), inset 0 -1px 1px rgba(255,255,255,.35), 0 6px 20px rgba(40,25,0,.14);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.96), inset 0 -1px 1px rgba(0,0,0,.08), 0 8px 22px rgba(0,0,0,.14);
 }
 html[data-theme="dark"] .tabbar.is-dragging .tab-glider {
-  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06) 52%, rgba(255,255,255,.08));
-  border-color: rgba(255,255,255,.60);
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(255,255,255,.30), 0 8px 24px rgba(0,0,0,.38);
+  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 52%, rgba(255,255,255,.12));
+  border-color: rgba(255,255,255,.54);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.16), 0 8px 24px rgba(0,0,0,.42);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .tabbar.is-dragging .tab-glider {
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06) 52%, rgba(255,255,255,.08));
-    border-color: rgba(255,255,255,.60);
-    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(255,255,255,.30), 0 8px 24px rgba(0,0,0,.38);
+    background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 52%, rgba(255,255,255,.12));
+    border-color: rgba(255,255,255,.54);
+    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.16), 0 8px 24px rgba(0,0,0,.42);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5833,6 +5838,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         bookSheet.querySelectorAll(".book-row").forEach(function (r) {
           r.addEventListener("click", function () { var v = r.getAttribute("data-booksel"); closeBookSheet(); selectBook(v); }); /* 先关弹层再切换刷新，刷新异常也不残留 */
         });
+        document.documentElement.classList.add("book-sheet-open");
+        if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             bookSheet.classList.add("show");
@@ -5841,8 +5848,10 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         });
       }
       function closeBookSheet() {
+        document.documentElement.classList.remove("book-sheet-open");
         if (bookSheet) bookSheet.classList.remove("show");
         if (bookScrim) bookScrim.classList.remove("show");
+        if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
       }
       function wordBookMask(w) {
         if (w && typeof w.k === "number") return w.k;
@@ -6510,7 +6519,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         try {
           var mh = window.webkit && window.webkit.messageHandlers;
           if (!mh || !mh.taiyuTab) return;
-          var vis = _isTabViewAllowed() && !document.body.classList.contains("kb-open");
+          var vis = _isTabViewAllowed() && !document.body.classList.contains("kb-open") && !document.documentElement.classList.contains("book-sheet-open");
           var t = tabId !== undefined ? tabId : _currentTabId();
           var b = badgeCount !== undefined ? badgeCount : (typeof bookList !== "undefined" ? bookList.length : 0);
           mh.taiyuTab.postMessage({ action: action || "sync", tab: t, visible: !!vis, badge: b });
@@ -6872,7 +6881,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          复制改小号文字按钮放释义行右端（wordCardHTML 的 .head-sub 内），不再占词头行宽度 */
       function speakBtns(kind, rate) {
         return '<span class="speak-btns">' +
-          '<button class="btn-speak solid" type="button" data-speak="' + kind + '" data-rate="' + (rate || 1) + '">' + ownIc("speaker") + (kind === "word" ? "发音" : "播放") + '</button>' +
+          '<button class="btn-speak solid" type="button" data-speak="' + kind + '" data-rate="' + (rate || 1) + '">' + ownIc("speaker") + (kind === "word" ? "发音" : (kind === "sent" ? "播放整句" : "播放例句")) + '</button>' +
           '<button class="btn-speak line" type="button" data-speak="' + kind + '" data-rate="0.65">' + ownIc("clock") + '慢速</button>' +
           '</span>';
       }
@@ -8350,7 +8359,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           var glossHtml = "";
           /* 例句逐词卡已下架（2026-12-15）：所有页面不渲染 ex-gloss */
           return '<div class="example"><div class="example-top">' +
-            '<span class="example-title">例句</span>' + (w.book3000 ? '' : speakBtns("sentence", 0.85)) /* Z48 例句 0.85 倍保调上正式，慢速仍 0.65 */ + '</div>' +
+            '<span class="example-title">例句</span>' + speakBtns("sentence", 0.85) /* Z48 例句 0.85 倍保调上正式，慢速仍 0.65 */ + '</div>' +
             '<div class="ex-words" style="--exfs:' + EX_FS[exSi][0] + 'px">' + rowsHtml + '</div>' +
             '<div class="ex-zh">' + esc(w.e[2]) + '</div>' + glossHtml +
             '<div class="ex-strip" hidden></div></div>';
@@ -8374,7 +8383,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         });
         exThai += esc(dispThai.slice(lastEnd));
         return '<div class="example"><div class="example-top">' +
-          '<span class="example-title">例句</span>' + (w.book3000 ? '' : speakBtns("sentence", 0.85)) /* Z48 例句 0.85 倍保调上正式，慢速仍 0.65 */ + '</div>' +
+          '<span class="example-title">例句</span>' + speakBtns("sentence", 0.85) /* Z48 例句 0.85 倍保调上正式，慢速仍 0.65 */ + '</div>' +
           '<div class="ex-thai"' + sentFsAttr(dispThai, 23, 17) + '>' + exThai + '</div>' +
           '<div class="ex-roman">' + esc(exampleRomanText(w)) + '</div>' +
           '<div class="ex-zh">' + esc(w.e[2]) + '</div></div>';
@@ -8467,7 +8476,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
            第三行中文释义 + 复制小字按钮（同行右端） */
         html += '<div class="head"><div class="head-row">' +
           '<span class="' + headThaiCls(w) + '" style="font-size:' + fs + 'px">' + headThaiInner(w) + '</span>' +
-          (w.book3000 ? '' : speakBtns("word")) + '</div>' +
+          speakBtns("word") + '</div>' +
           '<div class="head-sub">' +
           (w.r ? '<span class="head-roman">[' + esc(romanToneText(headRoman(w))) + ']</span>' : '') +
           (w.book3000 && w.pos ? '<span class="pos-tag">' + esc(w.pos) + '</span>' : '') +
@@ -8478,15 +8487,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           '</div>' +
           (w.custom && w.src ? '<div class="online-src-line">来源：' + esc(w.src) + ' · 在线翻译</div>' : '') +
           '</div>';
-        /* 3000 四路 Emma 配音：单词 aw / 例句 ae / 中文词意 azw / 例句中文 aze，点按走 play3000 */
-        if (w.book3000) {
-          html += '<div class="audio3000" role="group" aria-label="配音">' +
-            '<button class="audio3000-btn" type="button" data-audio3000="aw" aria-label="播放单词配音">' + ownIc("speaker") + '单词</button>' +
-            '<button class="audio3000-btn" type="button" data-audio3000="ae" aria-label="播放例句配音">' + ownIc("speaker") + '例句</button>' +
-            '<button class="audio3000-btn" type="button" data-audio3000="azw" aria-label="播放中文词意配音">' + ownIc("speaker") + '中文词意</button>' +
-            '<button class="audio3000-btn" type="button" data-audio3000="aze" aria-label="播放例句中文配音">' + ownIc("speaker") + '例句中文</button>' +
-            '</div>';
-        }
+        /* 按钮回退 Z54 原布局（2026-12-15）：无 audio3000 四按钮行，中文配音只随身听 */
 
         if (w.b) {
           html += '<div class="syl-zone">';
@@ -10894,15 +10895,20 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          ambient）。App 内 taiyu: 不设、走原生 playback 不变。 */
       var audioSessionMode = "ambient";
       function configurePlaybackAudio(mode) {
-        if (mode === "playback" || mode === "ambient") audioSessionMode = mode;
+        if (mode === "playback" || mode === "transient" || mode === "ambient") audioSessionMode = mode;
         var __prevAs = (navigator.audioSession && navigator.audioSession.type) || "none";
         try {
           if (location.protocol !== "taiyu:" && navigator.audioSession && navigator.audioSession.type !== audioSessionMode) {
-            navigator.audioSession.type = audioSessionMode;
+            try {
+              navigator.audioSession.type = audioSessionMode;
+            } catch (err) {
+              if (audioSessionMode === "transient") navigator.audioSession.type = "ambient";
+            }
           }
         } catch (e) {}
         try {
-          if (navigator.mediaSession) {
+          var isSstActive = (typeof SST !== "undefined" && SST && SST.playing);
+          if (navigator.mediaSession && !(audioSessionMode === "playback" && isSstActive)) {
             navigator.mediaSession.metadata = null;
             navigator.mediaSession.playbackState = "none";
             ["play", "pause", "stop", "seekbackward", "seekforward", "seekto",
@@ -11436,7 +11442,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         var w = getWord(idx);
         if (!w) return;
         prefetchWordAt(idx);
-        if (w.book3000) { prefetchUrl(audio3000Url(w, "azw")); prefetchUrl(audio3000Url(w, "aze")); }
+        /* 中文配音只在随身听循环播放，其他页不预抓 */
         if (w.e && w.e[0]) {
           if (idx >= 0 && idx < WORDS.length) prefetchSentence(idx, w);
           else prefetchTTS(sentenceSpeechText(w), false);
@@ -11479,7 +11485,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       var __relayVoiceNoted = false; /* 联网词音色诚实提示只提一次 */
       function playTTS(text, slow, btn, onDone, opts) {
         var isAuto = !!(opts && opts.auto); /* 纯连播入口传 auto，余皆用户点按触发 */
-        configurePlaybackAudio(isAuto ? "ambient" : "playback");
+        var isSst = !!(opts && opts.sst) || (typeof SST !== "undefined" && SST && SST.playing);
+        configurePlaybackAudio(isSst ? "playback" : (isAuto ? "ambient" : "transient"));
         if (!isAuto) lastManualPlayAt = Date.now();
         stopAudio();
         var token = ++playToken;
@@ -11536,7 +11543,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          慢速不另备文件：同一文件 playbackRate 0.65。playToken 防旧序列迟到出声、防串音。 */
       var playToken = 0;
       function playAudio(spec) {
-        configurePlaybackAudio(spec.auto ? "ambient" : "playback");
+        var isSst = !!(spec && spec.sst) || (typeof SST !== "undefined" && SST && SST.playing);
+        configurePlaybackAudio(isSst ? "playback" : (spec.auto ? "ambient" : "transient"));
         if (!spec.auto) lastManualPlayAt = Date.now();
         stopAudio();
         var token = ++playToken;
@@ -13407,6 +13415,7 @@ function sstStop(){
  if(SST.timer){clearTimeout(SST.timer);SST.timer=null;}
  try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
  if(typeof stopAudioSafe==="function")stopAudioSafe();
+ if(typeof configurePlaybackAudio==="function")configurePlaybackAudio("ambient");
 }
 function sstTogglePlay(){
  if(window.__taiyuUnlockAudio)window.__taiyuUnlockAudio();sstPrimeSpeech();
