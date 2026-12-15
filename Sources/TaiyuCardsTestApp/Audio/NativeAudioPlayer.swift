@@ -21,6 +21,11 @@ public final class NativeAudioPlayer {
     private var downloadTask: Task<Void, Never>?
 
     public init() {
+        // App 启动即设 .playback：静音开关打开时点播放也要出声（2026-12-16 Cao 真机反馈）。
+        // 慢速走 WKWebView Web Audio、不经原生桥，靠这里的共享会话类别兜底；
+        // .mixWithOthers 保留原 .ambient 的混音行为，只改静音开关这一项。
+        // 不设 MPNowPlayingInfoCenter，不注册灵动岛/锁屏播控。
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         engine.attach(playerNode)
         engine.attach(timePitch)
         engine.connect(playerNode, to: timePitch, format: nil)
@@ -76,8 +81,9 @@ public final class NativeAudioPlayer {
     }
 
     private func startPlayback(fileURL: URL, id: Int, generation gen: Int) throws {
-        // .ambient 尊重静音开关（沿用已真机确认的「静音不发音」），不抢占其他 App 音频焦点之外的行为待真机核。
-        try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .spokenAudio)
+        // .playback 不受静音开关影响：开静音点播放也要出声（2026-12-16 Cao 定，
+        // 推翻旧「静音不发音」）。旧 .ambient 正是 App 静音无声根因。
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         try AVAudioSession.sharedInstance().setActive(true)
         let file = try AVAudioFile(forReading: fileURL)
         if !engine.isRunning { try engine.start() }
