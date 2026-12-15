@@ -64,6 +64,7 @@
     if (word.indexOf("โทรมา") === 0) return false;
     if (info && info.start != null) {
       if (info.start >= 2 && word.slice(info.start - 2, info.start + 3) === "อินทร") return true;
+      if (info.start >= 3 && word.slice(info.start - 3, info.start + 3) === "นินทรี") return true;
       if (word.indexOf("จุลินทรี") >= 0 && word.slice(info.start).indexOf("ทรี") === 0) return true;
       if (word.slice(info.start).indexOf("ทรัพย") === 0) return true;
     }
