@@ -40,7 +40,7 @@ public final class KeyboardObserver {
                 self.hideNotified = false
                 self.onChange?(["visible": true, "height": Double(frame?.height ?? 0)])
             }
-        }))
+        })
         tokenBox.tokens.append(center.addObserver(
             forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -57,7 +57,7 @@ public final class KeyboardObserver {
                     self.notifyHiddenOnce()
                 }
             }
-        }))
+        })
         tokenBox.tokens.append(center.addObserver(
             forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -74,6 +74,6 @@ public final class KeyboardObserver {
                 self.hideFallbackTask = nil
                 self.notifyHiddenOnce()
             }
-        }))
+        })
     }
 }
