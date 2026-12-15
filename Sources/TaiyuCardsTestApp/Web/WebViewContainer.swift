@@ -2,29 +2,45 @@ import SwiftUI
 import WebKit
 
 /// WKWebView 容器：加载优先级 热更新目录 index.html → 包内 index.html → 诚实占位页。
-/// 左滑返回（allowsBackForwardNavigationGestures）、深浅色跟随网页手动或系统外观、
-/// 安全区由 SwiftUI 容器处理，底部不 ignoresSafeArea 以免最后一张卡被遮（旧骨架忽略底部已改）。
+/// 左滑返回（allowsBackForwardNavigationGestures）、全屏背景由底层原生 SwiftUI 渐变层绘制，
+/// 安全区由 SwiftUI 容器处理，底部不 ignoresSafeArea 以免最后一张卡被遮。
 public struct WebViewContainer: UIViewRepresentable {
     @ObservedObject var bridge: NativeBridge
 
-    public init(bridge: NativeBridge) { self.bridge = bridge }
+    public init(bridge: NativeBridge) {
+        self.bridge = bridge
+    }
 
     public func makeUIView(context: Context) -> WKWebView {
+        let ucc = WKUserContentController()
+        for name in NativeBridge.handlerNames {
+            ucc.add(WeakScriptMessageHandler(bridge), name: name) /* 弱引用防 WKUserContentController 强持有 bridge 成环 */
+        }
+        // 注入原生能力标志，网页仅在收到 __taiyuNativeTabReady 握手后才隐藏网页 Tab
+        let capScript = WKUserScript(
+            source: "window.__taiyuNativeApp = true; window.__taiyuNativeTabCapable = true;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+        ucc.addUserScript(capScript)
+
         let cfg = WKWebViewConfiguration()
+        cfg.userContentController = ucc
+        cfg.websiteDataStore = .default() // 学习记录 localStorage 持久化（Gemini 版删了这一行，恢复）
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
-        cfg.websiteDataStore = .default() // 学习记录 localStorage 持久化
-
-        let ucc = cfg.userContentController
-        for name in NativeBridge.handlerNames {
-            ucc.add(WeakScriptMessageHandler(bridge), name: name)
-        }
 
         let webView = WKWebView(frame: .zero, configuration: cfg)
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        if #available(iOS 15.0, *) {
+            webView.underPageBackgroundColor = .clear
+        }
         bridge.attach(webView: webView)
+
         loadContent(into: webView)
         return webView
     }
@@ -38,7 +54,6 @@ public struct WebViewContainer: UIViewRepresentable {
             uiView.configuration.userContentController.removeScriptMessageHandler(forName: name)
         }
     }
-
     private func loadContent(into webView: WKWebView) {
         if let dir = TaiyuTestEnvConfig.currentContentDir {
             let index = dir.appendingPathComponent("index.html")
