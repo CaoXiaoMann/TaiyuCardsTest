@@ -39,7 +39,10 @@ public struct TaiyuCardsTestApp: App {
     public var body: some Scene {
         WindowGroup {
             // 不忽略底部安全区：最后一张卡/页脚不被 Home 条遮挡（交付前必查底部留白）。
+            // 安全区背景与状态栏外观跟随网页手动选择/系统外观。
             WebViewContainer(bridge: bridge)
+                .background(bridge.chromeSwiftUIColor.ignoresSafeArea())
+                .preferredColorScheme(bridge.preferredColorScheme)
                 // 回前台也查一次热更新（节流 10 分钟），不再只靠冷加载页面触发；
                 // App 挂起切回来不重载页面时也能发现新版（2026-12-15 机制修复）。
                 .onChange(of: scenePhase) { phase in
