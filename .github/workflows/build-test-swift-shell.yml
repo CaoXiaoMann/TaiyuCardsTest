@@ -105,8 +105,8 @@ jobs:
               <key>UIPrerenderedIcon</key><true/>
             </dict></dict>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>1.0.42</string>
-            <key>CFBundleVersion</key><string>43</string>
+            <key>CFBundleShortVersionString</key><string>1.0.43</string>
+            <key>CFBundleVersion</key><string>44</string>
             <key>LSRequiresIPhoneOS</key><true/>
             <key>UILaunchScreen</key><dict/>
             <key>MinimumOSVersion</key><string>16.0</string>
