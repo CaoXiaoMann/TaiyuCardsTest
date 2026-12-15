@@ -4085,8 +4085,8 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   html[data-theme="dark"] .tp-err-report { background: rgba(226,72,61,.14); }
   html[data-theme="dark"] .tp-err-report.ok { background: rgba(31,157,99,.14); }
 </style>
-    <link rel="preload" as="script" href="assets/data.js?v=20261214z51">
-    <link rel="preload" as="script" href="assets/engine.js?v=20261215z59">
+    <link rel="preload" as="script" href="assets/data.js?v=20261216z77b">
+    <link rel="preload" as="script" href="assets/engine.js?v=20261216z77b">
     <link rel="preload" as="script" href="assets/groups.js?v=20261210c">
   <style id="sst-formal-css">
   /* 随身听（正式版 HiFi）：颜色全走正式版变量 var(--bg)/--card/--green/--muted/--line/--green-soft，
@@ -5470,11 +5470,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       </aside>
     </template>
 
-    <script src="assets/data.js?v=20261214z51"></script>
-    <script src="assets/a1a2.js?v=20261215z59"></script>
+    <script src="assets/data.js?v=20261216z77b"></script>
+    <script src="assets/a1a2.js?v=20261216z77b"></script>
     <!-- exdict/exseg 懒加载（2026-12-10 性能单）：首屏关键路径少约 150KB(br)，
          idle 时后台拉、进牌堆/详情时催；未到时例句整句渲染、到达后局部重渲 -->
-    <script src="assets/engine.js?v=20261215z59"></script>
+    <script src="assets/engine.js?v=20261216z77b"></script>
     <script src="assets/groups.js?v=20261210c"></script>
     <script>
       var WORDS = window.WORD_DATA || [];
@@ -5694,7 +5694,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         sylAudioState = 1;
         /* App 内 taiyu:// 相对 fetch 无 CORS 许可，清单改走正式站 https
            （2026-12-13 灵动岛全覆盖修复，与 audioFetchUrl 同口径） */
-        fetch((location.protocol === "taiyu:" ? "https://taiyu-cards.pages.dev/" : "") +
+        fetch(((location.protocol === "taiyu:" || location.protocol === "file:" || window.__taiyuNativeApp) ? "https://taiyu-cards.pages.dev/" : "") +
           "assets/audio/syl/manifest.json?v=20261211-syl3")
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (m) {
@@ -10890,7 +10890,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
             恒 null、playbackState none、远程控制 handler 恒 null；
             播完空闲 1.2 秒挂起 AudioContext 释放音频会话。 */
       function audioFetchUrl(url) {
-        if (typeof url === "string" && location.protocol === "taiyu:" &&
+        if (typeof url === "string" && (location.protocol === "taiyu:" || location.protocol === "file:" || window.__taiyuNativeApp) &&
             url.indexOf("assets/") === 0) {
           return "https://taiyu-cards.pages.dev/" + url;
         }
@@ -14007,7 +14007,7 @@ function sstPlayStep(){
         var keys = [];
         for (var i = 0; i < localStorage.length; i++) {
           var k = localStorage.key(i);
-          if (k && k !== "thai-cards-device-id-v1" && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0 || k.indexOf("taiyu_diag_") === 0)) keys.push(k); /* P2-3；设备编号保留防清记录后重复算新日活 */
+          if (k && k !== "thai-cards-device-id-v1" && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0 || k.indexOf("taiyu_diag_") === 0 || k.indexOf("taiyu_audio_diag_") === 0)) keys.push(k); /* P2-3；设备编号保留防清记录后重复算新日活 */
         }
         keys.forEach(function (k) { localStorage.removeItem(k); });
         try { sessionStorage.setItem("thai-cards-just-cleared", "1"); } catch (e) {}
@@ -14139,7 +14139,7 @@ function sstPlayStep(){
         /* data 须全为本站键 + 原始字符串值，任一不符整份拒绝、不动现有数据 */
         var ks = Object.keys(obj.data);
         for (var i = 0; i < ks.length; i++) {
-          if (ks[i].indexOf("thai-cards-") !== 0 || typeof obj.data[ks[i]] !== "string") return null;
+          if ((ks[i].indexOf("thai-cards-") !== 0 && ks[i].indexOf("taiyu_typing_") !== 0) || typeof obj.data[ks[i]] !== "string") return null;
         }
         return obj;
       }
@@ -14201,7 +14201,7 @@ function sstPlayStep(){
         }
         /* 其余键（选书/性别/本轮数/未知键）：本地缺失才写入，绝不覆盖 */
         Object.keys(data).forEach(function (k) {
-          if (k.indexOf("thai-cards-") !== 0) return;
+          if (k.indexOf("thai-cards-") !== 0 && k.indexOf("taiyu_typing_") !== 0) return;
           if (k === KNOWN_KEY || k === KNOWN_DATES_KEY || k === BOOK_KEY || k === STUDY_KEY || k === FEEDBACK_OUTBOX_KEY) return;
           if (localStorage.getItem(k) === null) localStorage.setItem(k, data[k]);
         });
