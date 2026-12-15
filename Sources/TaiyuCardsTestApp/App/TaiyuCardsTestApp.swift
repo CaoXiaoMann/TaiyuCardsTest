@@ -389,10 +389,19 @@ private struct NativeGlassTabBar: View {
                 .fill(isDark ? Color(white: 0.14) : Color(white: 0.96))
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75))
         } else if #available(iOS 26.0, *) {
-            // 中性原生 Liquid Glass 底：背景不变蓝，且不加 .interactive() 避免与内部透镜争夺交互缩放
+            // Z81 二修：外层不再叠第二层 glassEffect。Z80 外层 .regular 与内层透镜
+            // .clear.interactive() 同在 GlassEffectContainer 内同心重叠，属玻璃叠玻璃，
+            // 真机选中透镜发白成实心椭圆、蓝图标文字被竖向放大拉长、未选中整排发白。
+            // 只保留透镜一层真 Liquid Glass（拖动放大折射不变），外层改半透明纯色面+描边，
+            // 背景中性不变蓝、选中只图标文字蓝。
             Capsule()
-                .fill(.clear)
-                .glassEffect(.regular, in: Capsule())
+                .fill(isDark ? Color(red: 28/255, green: 28/255, blue: 32/255).opacity(0.92)
+                             : Color.white.opacity(0.92))
+                .overlay(
+                    Capsule().strokeBorder(
+                        isDark ? Color.white.opacity(0.18) : Color.black.opacity(0.06),
+                        lineWidth: 0.75)
+                )
         } else {
             Capsule()
                 .fill(.ultraThinMaterial)
