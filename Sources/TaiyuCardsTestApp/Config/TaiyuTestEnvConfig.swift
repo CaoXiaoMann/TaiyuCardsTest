@@ -8,8 +8,8 @@ public enum TaiyuTestEnvConfig {
     public static let apiBase = "https://taiyu-cards.pages.dev"
     public static let offlineManifestUrl = "https://taiyu-cards.pages.dev/app-content/manifest.json"
     public static let isSandbox = false
-    /// 包内正式内容版本（Z49）；manifest 同版时不重复下载。
-    public static let bundledContentVersion = "20261214-49"
+    /// 包内正式内容版本（Z58，与网页正式版一致）；manifest 同版时不重复下载。
+    public static let bundledContentVersion = "20261215-58"
 
     /// 壳自身版本，manifest 的 minShellVersion 与它比较；低于要求回报 shellTooOld。
     public static var shellVersion: String {
@@ -30,16 +30,38 @@ public enum TaiyuTestEnvConfig {
             && version.allSatisfy { $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" || $0 == "-" }
     }
 
+    /// 版本号按数字段比较（20261215-58 > 20261214-49）。
+    public static func isVersion(_ a: String, newerThan b: String) -> Bool {
+        a.compare(b, options: .numeric) == .orderedDescending
+    }
+
+    /// 已下载热更新目录。只认比包内版更新的下载版：
+    /// 旧包升级后 current.txt 若还指向旧下载版（如 Z49），不能盖住新包内 Z58，
+    /// 直接清指针回落包内版（2026-12-15 App 功能比网页少根因修复）。
     public static var currentContentDir: URL? {
         let pointer = contentRoot.appendingPathComponent("current.txt")
         guard let raw = try? String(contentsOf: pointer, encoding: .utf8) else { return nil }
         let version = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isSafeContentVersion(version) else { return nil }
+        guard isVersion(version, newerThan: bundledContentVersion) else {
+            try? FileManager.default.removeItem(at: pointer)
+            return nil
+        }
         let dir = contentRoot.appendingPathComponent(version, isDirectory: true)
         return FileManager.default.fileExists(atPath: dir.appendingPathComponent("index.html").path) ? dir : nil
     }
 
     public static var currentContentVersion: String? {
         currentContentDir?.lastPathComponent
+    }
+
+    /// 实际生效内容版本：有更新的下载版用下载版，否则包内版。
+    public static var effectiveContentVersion: String {
+        currentContentVersion ?? bundledContentVersion
+    }
+
+    /// 包内内容根目录（增量热更新复用未变文件时按相对路径取）。
+    public static var bundledContentDir: URL? {
+        Bundle.main.resourceURL
     }
 }
