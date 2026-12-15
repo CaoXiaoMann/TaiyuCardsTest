@@ -4501,9 +4501,22 @@ html[data-theme="dark"] .tabbar::before, html[data-theme="dark"] body.view-setti
 html[data-theme="light"] .tabbar::before { background: var(--ambient-mask); }
 </style>
 <style id="kb-hide-tab-z63">
-/* Z63 键盘弹出隐藏 Tab（2026-12-15 用户真机）：iOS 键盘顶起 fixed Tab 到键盘上方。
-   系统键盘/站内键盘打开时 body.kb-open，Tab 隐藏；键盘收起恢复。网站与 App 同一份。 */
-body.kb-open .tabbar { display: none !important; }
+/* Z63/Z78 键盘弹出隐藏 Tab 与收起后状态固定（2026-12-15）：
+   不用 display:none 拆毁布局，改用 opacity+visibility+pointer-events 隐藏，
+   保住 .tabbar 几何尺寸与 .tab-btn.on 图标动画状态；收起后不重播弹出动效、不跳位、不重绘变形。 */
+body.kb-open .tabbar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* 合入补：只冻结 transition，不动 animation——animation:none 摘除 kb-restoring 时
+   会让 tabIconPop/tabIconDraw/tabLabelUp 从头重播；opacity 隐藏期间动画时间线照常
+   走完并停在 both 终态，恢复时不重播。 */
+body.kb-open .tabbar .tab-glider,
+body.kb-restoring .tabbar .tab-glider,
+body.kb-restoring .tabbar .tab-btn {
+  transition: none !important;
+}
 </style>
 <style id="black-band-z66">
 /* Z66 顶部/底部黑边（2026-12-15 用户真机六图）：深色实际底是纯黑+橙/蓝环境光
@@ -6436,7 +6449,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       }
       /* 视图切换：同一时刻只挂一个 view-* 类（无类 = 背词卡片视图） */
       var VIEW_CLASSES = ["view-start", "view-done", "view-search", "view-book", "view-detail", "view-feedback", "view-scenes", "view-scene", "view-dialogue", "view-tones", "view-reviewlist", "view-wordstart", "view-sentstart", "view-typing", "view-settings", "view-typingsettings", "view-updatesettings", "view-sst", "view-srs"];
-      function setBodyView(cls) { if (cls !== "view-typing" && document.activeElement && document.activeElement.id === "tpSysInput") { try { document.activeElement.blur(); } catch (e) {} } if (cls !== "view-sst" && typeof sstStop === "function" && SST.playing) sstStop(); if (typeof closeBookSheet === "function") closeBookSheet(); /* 切页面/切tab自动关切换单词表弹层，不残留到新页面 */ if (typeof stopAudioSafe === "function") stopAudioSafe();
+      function setBodyView(cls) { var ae = document.activeElement; if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT" || ae.isContentEditable) && !(cls === "view-typing" && ae.id === "tpSysInput")) { try { ae.blur(); } catch (e) {} } if (cls !== "view-sst" && typeof sstStop === "function" && SST.playing) sstStop(); if (typeof closeBookSheet === "function") closeBookSheet(); /* 切页面/切tab自动关切换单词表弹层，不残留到新页面 */ if (typeof stopAudioSafe === "function") stopAudioSafe();
         VIEW_CLASSES.forEach(function (c) { document.body.classList.toggle(c, c === cls); });
         syncTabs();
       }
@@ -6468,7 +6481,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
            量不到（隐藏/0 宽）时保留 CSS 公式兜底，resize/字体就绪后重测 */
         var gliderEl = bar.querySelector(".tab-glider");
         var onBtn = ti >= 0 ? bar.querySelector('.tab-btn[data-tab="' + tab + '"]') : null;
-        var gliderFirst = gliderEl && (!gliderEl.style.left || noAnim === true); /* 首次或键盘恢复量测加 no-anim，下一帧移除 */
+        var gliderFirst = gliderEl && (!gliderEl.style.left || noAnim === true || cl.contains("kb-open") || cl.contains("kb-restoring")); /* 首次或键盘弹收期间量测加 no-anim，下一帧移除 */
         if (gliderFirst) gliderEl.classList.add("no-anim");
         if (gliderEl && onBtn) { /* fixed 元素 offsetParent 为 null，只靠矩形宽度判隐藏 */
           var br = bar.getBoundingClientRect(), or = onBtn.getBoundingClientRect();
@@ -6587,11 +6600,13 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           var padLeft = firstRect.left - br.left - bar.clientLeft;
           var padTop = firstRect.top - br.top - bar.clientTop;
           var curIdx = Math.max(0, tabOrder.indexOf(_currentTabId()));
+          var startFinger = (e.clientX - br.left - padLeft - firstRect.width / 2) / stepW;
+          var anchorOffset = Math.abs(startFinger - curIdx) <= 0.55 ? (curIdx - startFinger) : 0;
           state = {
             id: e.pointerId, startX: e.clientX, startY: e.clientY,
             barLeft: br.left, barCenterY: br.top + br.height / 2, barH: br.height,
             padLeft: padLeft, padTop: padTop, stepW: stepW, btnW: firstRect.width, btnH: firstRect.height,
-            startIdx: curIdx, hoverIdx: curIdx, pos: curIdx,
+            startIdx: curIdx, hoverIdx: curIdx, pos: curIdx, anchorOffset: anchorOffset,
             dragging: false, verticalLocked: false, raf: 0, glider: glider, btns: btns
           };
         });
@@ -6616,7 +6631,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           }
           e.preventDefault();
           var relX = e.clientX - state.barLeft - state.padLeft - state.btnW / 2;
-          var pos = Math.max(0, Math.min(4, relX / state.stepW));
+          var pos = Math.max(0, Math.min(4, relX / state.stepW + state.anchorOffset));
           state.pos = pos;
           var hover = Math.round(pos);
           if (hover !== state.hoverIdx) {
@@ -17630,9 +17645,11 @@ function sstPlayStep(){
   var stableCount = 0;
   var lastVh = -1;
   var lastWinH = -1;
+  var lastOffsetTop = -1;
   var lastFocusOutAt = 0;
   var wasShrunk = false;
   var gateStartAt = 0;
+  var settleTimer = 0;
 
   function editable(el) {
     if (!el) return false;
@@ -17672,12 +17689,18 @@ function sstPlayStep(){
     return { active: active, vh: vh, winH: winH, shrunk: shrunk, isEdit: isEdit };
   }
 
+  function currentOffsetTop() {
+    return window.visualViewport ? (window.visualViewport.offsetTop || 0) : 0;
+  }
+
   function cancelCloseGate() {
     gateStartAt = 0;
     if (closeRaf) { cancelAnimationFrame(closeRaf); closeRaf = 0; }
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = 0; }
     stableCount = 0;
     lastVh = -1;
     lastWinH = -1;
+    lastOffsetTop = -1;
   }
 
   function restoreTabClean() {
@@ -17685,13 +17708,37 @@ function sstPlayStep(){
     wasShrunk = false;
     var bar = document.getElementById("tabbar");
     var glider = bar && bar.querySelector(".tab-glider");
+    if (bar) {
+      bar.classList.remove("is-dragging");
+      bar.querySelectorAll(".tab-btn.preview").forEach(function (b) { b.classList.remove("preview"); });
+    }
     if (glider) glider.classList.add("no-anim");
+    document.body.classList.add("kb-restoring");
     document.body.classList.remove("kb-open");
+    if (window.visualViewport && Math.abs(window.visualViewport.offsetTop || 0) > 2) {
+      try { window.scrollTo(window.scrollX, window.scrollY); } catch (e) {}
+    }
     if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
     if (typeof syncTabs === "function") {
       syncTabs(true);
       requestAnimationFrame(function () {
         if (!document.body.classList.contains("kb-open")) syncTabs(true);
+        requestAnimationFrame(function () {
+          if (!document.body.classList.contains("kb-open")) syncTabs(true);
+          document.body.classList.remove("kb-restoring");
+        });
+      });
+      settleTimer = setTimeout(function () {
+        settleTimer = 0;
+        var b2 = document.getElementById("tabbar");
+        if (!document.body.classList.contains("kb-open") && !(b2 && b2.classList.contains("is-dragging"))) {
+          syncTabs(true);
+          if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
+        }
+      }, 220);
+    } else {
+      requestAnimationFrame(function () {
+        document.body.classList.remove("kb-restoring");
       });
     }
   }
@@ -17701,22 +17748,28 @@ function sstPlayStep(){
     var st = computeState();
     if (st.active) {
       cancelCloseGate();
+      document.body.classList.remove("kb-restoring");
       document.body.classList.add("kb-open");
       return;
     }
     var sinceBlur = lastFocusOutAt ? (Date.now() - lastFocusOutAt) : 999;
-    var recovered = (baseH - st.vh) <= 20;
-    var steady = lastVh >= 0 && Math.abs(st.vh - lastVh) <= 1 && Math.abs(st.winH - lastWinH) <= 1;
+    var offTop = currentOffsetTop();
+    var recovered = (baseH - st.vh) <= 20 && Math.abs(offTop) <= 2;
+    var steady = lastVh >= 0 &&
+      Math.abs(st.vh - lastVh) <= 1 &&
+      Math.abs(st.winH - lastWinH) <= 1 &&
+      Math.abs(offTop - lastOffsetTop) <= 1;
     lastVh = st.vh;
     lastWinH = st.winH;
-    if (recovered && steady && (!wasShrunk || sinceBlur >= 120)) {
+    lastOffsetTop = offTop;
+    if (recovered && steady && (!wasShrunk || sinceBlur >= 140)) {
       stableCount += 1;
     } else {
       stableCount = 0;
     }
     /* 合入补：安全兜底——工具栏展开/窗口尺寸永久变化时 vh 可能永远回不到 baseH-20，
        门控不能无限等把 Tab 永久藏住；已确认不活跃满 1200ms 就归位 */
-    if (stableCount >= 3 && (sinceBlur >= 120 || !lastFocusOutAt)) {
+    if (stableCount >= 3 && (sinceBlur >= 140 || !lastFocusOutAt)) {
       restoreTabClean();
     } else if (gateStartAt && Date.now() - gateStartAt >= 1200) {
       restoreTabClean();
@@ -17729,6 +17782,7 @@ function sstPlayStep(){
     var st = computeState();
     if (st.active) {
       cancelCloseGate();
+      document.body.classList.remove("kb-restoring");
       if (!document.body.classList.contains("kb-open")) {
         document.body.classList.add("kb-open");
         if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
@@ -17740,6 +17794,7 @@ function sstPlayStep(){
       gateStartAt = Date.now();
       lastVh = st.vh;
       lastWinH = st.winH;
+      lastOffsetTop = currentOffsetTop();
       stableCount = 0;
       closeRaf = requestAnimationFrame(stepCloseGate);
     }

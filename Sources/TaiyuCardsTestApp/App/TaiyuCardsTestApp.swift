@@ -105,7 +105,7 @@ private struct NativeAmbientBackground: View {
     }
 }
 
-/// Z69 原生玻璃底部 Tab 栏：iOS 26+ 使用原生 Liquid Glass (GlassEffectContainer + glassEffect(.regular.interactive()))，
+/// Z69 原生玻璃底部 Tab 栏：iOS 26+ 使用原生 Liquid Glass (GlassEffectContainer + 外层 glassEffect(.regular) + 透镜 glassEffect(.clear.interactive()))，
 /// iOS 16–25 使用 .ultraThinMaterial 兜底；支持按住连续横向拖动预览、逐格轻震、松手落位切换，纵向起手不劫持滚动。
 private struct NativeGlassTabBar: View {
     @ObservedObject var bridge: NativeBridge
@@ -189,6 +189,7 @@ private struct NativeGlassTabBar: View {
                         anchor: .center
                     )
                     .offset(x: lensX)
+                    .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.76), value: isDragging)
 
                 HStack(spacing: gap) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
@@ -206,7 +207,7 @@ private struct NativeGlassTabBar: View {
                         } label: {
                             ZStack(alignment: .topTrailing) {
                                 VStack(spacing: 2) {
-                                    tabIconImage(systemName: item.systemImage, selected: selected, popping: popIndex == idx && selected, trigger: popTrigger)
+                                    tabIconImage(systemName: item.systemImage, selected: selected, popping: popIndex == idx && selected, trigger: (popIndex == idx && selected) ? popTrigger : 0)
                                         .onChange(of: popIndex) { v in
                                             if v == idx {
                                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
@@ -303,11 +304,30 @@ private struct NativeGlassTabBar: View {
                         }
                     }
             )
-            .animation((reduceMotion || isDragging) ? nil : .spring(response: 0.32, dampingFraction: 0.84), value: activeIndex)
+            .animation((reduceMotion || isDragging || !bridge.tabVisible) ? nil : .spring(response: 0.32, dampingFraction: 0.84), value: activeIndex)
             }
         }
         .frame(maxWidth: 460)
         .frame(height: 66)
+        .onChange(of: bridge.tabVisible) { visible in
+            if visible {
+                // 键盘收起/Tab 恢复显示：无动画钉死到当前选中位，杜绝滑块飘移、残留拖动或图标误弹
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) {
+                    isDragging = false
+                    dragAnchorOffset = 0
+                    lastHapticIndex = -1
+                    popIndex = -1
+                    dragIndex = CGFloat(activeIndex)
+                }
+            } else {
+                isDragging = false
+                dragAnchorOffset = 0
+                lastHapticIndex = -1
+                popIndex = -1
+            }
+        }
     }
 
     private var blueTint: Color {
@@ -369,10 +389,10 @@ private struct NativeGlassTabBar: View {
                 .fill(isDark ? Color(white: 0.14) : Color(white: 0.96))
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75))
         } else if #available(iOS 26.0, *) {
-            // 中性原生 Liquid Glass 底：背景不变蓝，仅选中项图标与文字变蓝
+            // 中性原生 Liquid Glass 底：背景不变蓝，且不加 .interactive() 避免与内部透镜争夺交互缩放
             Capsule()
                 .fill(.clear)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .glassEffect(.regular, in: Capsule())
         } else {
             Capsule()
                 .fill(.ultraThinMaterial)
@@ -404,11 +424,16 @@ public struct TaiyuCardsTestApp: App {
                 // 不忽略底部安全区：最后一张卡/页脚不被 Home 条遮挡，键盘弹收安全区正常
                 WebViewContainer(bridge: bridge)
 
-                if bridge.nativeTabActive && bridge.tabVisible {
+                // 键盘弹收期间常驻挂载不销毁：保住 @Namespace/GlassEffectContainer 与选中状态，
+                // 并忽略底部键盘安全区避免键盘收起动画途中把 Tab 顶在半空或跳位。
+                if bridge.nativeTabActive {
                     NativeGlassTabBar(bridge: bridge)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 10)
-                        .transition(.opacity)
+                        .opacity(bridge.tabVisible ? 1 : 0)
+                        .allowsHitTesting(bridge.tabVisible)
+                        .accessibilityHidden(!bridge.tabVisible)
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
                 }
             }
             .preferredColorScheme(bridge.preferredColorScheme)

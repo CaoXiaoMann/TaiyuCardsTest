@@ -16,6 +16,16 @@ public final class KeyboardObserver {
         deinit { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
     }
     private let tokenBox = TokenBox()
+    /// 合入补：兜底改可取消 Task（MainActor 内睡眠），不用 DispatchWorkItem 闭包
+    /// 跨隔离碰 MainActor 属性；hideNotified 去重，兜底与 didHide 只报一次 hidden。
+    private var hideFallbackTask: Task<Void, Never>?
+    private var hideNotified = false /* 初值 false：观察者中途创建时首次 hidden 也要报 */
+
+    private func notifyHiddenOnce() {
+        guard !hideNotified else { return }
+        hideNotified = true
+        onChange?(["visible": false, "height": 0.0])
+    }
 
     public init() {
         let center = NotificationCenter.default
@@ -24,13 +34,46 @@ public final class KeyboardObserver {
         ) { [weak self] note in
             let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
             Task { @MainActor in
-                self?.onChange?(["visible": true, "height": Double(frame?.height ?? 0)])
+                guard let self else { return }
+                self.hideFallbackTask?.cancel()
+                self.hideFallbackTask = nil
+                self.hideNotified = false
+                self.onChange?(["visible": true, "height": Double(frame?.height ?? 0)])
             }
-        })
+        }))
         tokenBox.tokens.append(center.addObserver(
             forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.onChange?(["visible": false, "height": 0.0]) }
-        })
+        ) { [weak self] note in
+            let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0.25
+            Task { @MainActor in
+                guard let self else { return }
+                self.hideFallbackTask?.cancel()
+                // 等键盘收起动画落地后再报 hidden（若 keyboardDidHide 先到则取消兜底），避免收起途中 Tab 提前闪现
+                self.hideFallbackTask = Task { @MainActor [weak self] in
+                    let delay = max(duration, 0.20) + 0.08
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    guard !Task.isCancelled, let self else { return }
+                    self.hideFallbackTask = nil
+                    self.notifyHiddenOnce()
+                }
+            }
+        }))
+        tokenBox.tokens.append(center.addObserver(
+            forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+            let screenH = UIScreen.main.bounds.height
+            Task { @MainActor in
+                guard let self else { return }
+                // 交互下滑取消收起时 endFrame 仍在屏幕内，只确认真正离屏才通知隐藏完成；
+                // 未离屏时不取消兜底（willShow 会取消并重置），避免漏报或误报。
+                if let frame, frame.height > 1, frame.minY < screenH - 4 {
+                    return
+                }
+                self.hideFallbackTask?.cancel()
+                self.hideFallbackTask = nil
+                self.notifyHiddenOnce()
+            }
+        }))
     }
 }
