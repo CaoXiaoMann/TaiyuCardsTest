@@ -27,6 +27,7 @@ public final class TaiyuAppDelegate: NSObject, UIApplicationDelegate {
 @main
 public struct TaiyuCardsTestApp: App {
     @UIApplicationDelegateAdaptor(TaiyuAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var bridge: NativeBridge
 
     public init() {
@@ -39,6 +40,13 @@ public struct TaiyuCardsTestApp: App {
         WindowGroup {
             // 不忽略底部安全区：最后一张卡/页脚不被 Home 条遮挡（交付前必查底部留白）。
             WebViewContainer(bridge: bridge)
+                // 回前台也查一次热更新（节流 10 分钟），不再只靠冷加载页面触发；
+                // App 挂起切回来不重载页面时也能发现新版（2026-12-15 机制修复）。
+                .onChange(of: scenePhase) { phase in
+                    if phase == .active {
+                        bridge.updater.checkAndDownload()
+                    }
+                }
         }
     }
 }
