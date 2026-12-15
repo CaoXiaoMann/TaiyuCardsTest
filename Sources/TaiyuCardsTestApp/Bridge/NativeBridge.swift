@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// 网页 → 原生消息分发。处理器名与网页已登记契约一致，新增 taiyuLiveActivity / taiyuTheme。
+/// 网页 → 原生消息分发。处理器名与网页已登记契约一致，新增 taiyuLiveActivity / taiyuTheme / taiyuTab。
 ///   taiyuAudio        {action:"play", id:number, url, rate} / {action:"stop"}
 ///   taiyuAudioDiag    {} → __taiyuNativeAudioDiag({ok:true, source:"swift_shell", …})
 ///   taiyuPurchase     {action:"buy"|"restore", token?:authToken}
@@ -11,14 +11,16 @@ import WebKit
 ///   taiyuPush         {action:"register", token?:authToken, remindHour?:number}
 ///   taiyuLiveActivity {action:"start"|"update"|"end", title?, detail?, progress?}
 ///   taiyuTheme        {theme:"light"|"dark"|"system", dark:Bool, chrome:String}
-/// 原生 → 网页只用已登记全局：__taiyuNativeAudioEvent / __taiyuNativeAudioDiag /
-/// __taiyuUpdateStatus / __taiyuAppleTxJws / __taiyuProUnlocked，
-/// 新增 __taiyuKeyboard（键盘 frame，网页未登记时静默）。
+///   taiyuTab          {action:"hello"|"sync", tab:String?, visible:Bool, badge:Int}
+/// 原生 → 网页：__taiyuNativeAudioEvent / __taiyuNativeAudioDiag /
+/// __taiyuUpdateStatus / __taiyuAppleTxJws / __taiyuProUnlocked /
+/// __taiyuKeyboard / __taiyuNativeTabReady / __taiyuSelectTab。
 @MainActor
 public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     public static let handlerNames = [
         "taiyuAudio", "taiyuAudioDiag", "taiyuPurchase",
-        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity", "taiyuHaptic", "taiyuTheme",
+        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity", "taiyuHaptic",
+        "taiyuTheme", "taiyuTab",
     ]
 
     private static let themeDefaultsKey = "taiyu.themeSel.v1"
@@ -27,6 +29,12 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     @Published public var themeSel: String
     @Published public var chromeDark: Bool
 
+    // Z69 原生 Tab 握手与双向同步状态：只有收到网页 hello/sync 后才接管显示，防双 Tab / 缺 Tab
+    @Published public var nativeTabActive: Bool = false
+    @Published public var activeTab: String = "learn"
+    @Published public var tabVisible: Bool = false
+    @Published public var bookBadgeCount: Int = 0
+
     public let js = JSBridge()
     public let audio = NativeAudioPlayer()
     public let store = StoreKitManager()
@@ -34,6 +42,8 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     public let updater = ManifestUpdater()
     public let keyboard = KeyboardObserver()
     public let liveActivity = LiveActivityManager()
+    private let selectionHaptic = UISelectionFeedbackGenerator()
+    private let lightImpactHaptic = UIImpactFeedbackGenerator(style: .light)
 
     public override init() {
         let saved = UserDefaults.standard.string(forKey: Self.themeDefaultsKey)
@@ -93,10 +103,12 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
             win.backgroundColor = bg
         }
         webView?.overrideUserInterfaceStyle = style
-        webView?.backgroundColor = bg
-        webView?.scrollView.backgroundColor = bg
+        // Z69 全屏一体背景：WebView 本身与滚动底透明，露出 SwiftUI 底层全局环境光渐变
+        webView?.isOpaque = false
+        webView?.backgroundColor = .clear
+        webView?.scrollView.backgroundColor = .clear
         if #available(iOS 15.0, *) {
-            webView?.underPageBackgroundColor = bg
+            webView?.underPageBackgroundColor = .clear
         }
     }
 
@@ -105,9 +117,23 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
         applyAppearance(to: webView)
     }
 
+    public func selectTabFromNative(_ tab: String) {
+        activeTab = tab
+        js.call("__taiyuSelectTab", ["tab": tab])
+    }
+
+    public func prepareSelectionHaptic() {
+        selectionHaptic.prepare()
+    }
+
+    public func triggerSelectionHaptic() {
+        selectionHaptic.selectionChanged()
+        selectionHaptic.prepare()
+    }
+
     public func userContentController(_ userContentController: WKUserContentController,
                                       didReceive message: WKScriptMessage) {
-        let body = message.body as? [String: Any] ?? [:]
+        let body = (message.body as? [String: Any]) ?? [:]
         switch message.name {
         case "taiyuAudio":
             if (body["action"] as? String) == "stop" {
@@ -138,17 +164,15 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
                 }
             }
         case "taiyuUpdate":
-            // 手动点「检查更新」force 不受节流；页面加载 status 走自动节流。
             updater.checkAndDownload(force: (body["action"] as? String) == "check")
         case "taiyuHaptic":
-            // 练字打错轻震：网页现行发字符串 "light"，旧版发 {type:"typing_err"}，
-            // 双协议都认（2026-12-15 补齐，Swift 壳此前根本没注册此处理器）。
             let kind = (message.body as? String)
                 ?? (body["type"] as? String)
                 ?? (body["kind"] as? String)
                 ?? ""
             if kind == "light" || kind == "typing_err" {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                lightImpactHaptic.impactOccurred()
+                lightImpactHaptic.prepare()
             }
         case "taiyuTheme":
             let rawSel = body["theme"] as? String ?? "system"
@@ -162,6 +186,21 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
             themeSel = sel
             chromeDark = dark
             applyAppearance(to: js.webView)
+        case "taiyuTab":
+            let action = body["action"] as? String ?? "sync"
+            if let tab = body["tab"] as? String, !tab.isEmpty {
+                activeTab = tab
+            }
+            if let vis = (body["visible"] as? NSNumber)?.boolValue {
+                tabVisible = vis
+            }
+            if let badge = (body["badge"] as? NSNumber)?.intValue {
+                bookBadgeCount = max(0, badge)
+            }
+            if !nativeTabActive || action == "hello" {
+                nativeTabActive = true
+                js.call("__taiyuNativeTabReady", ["ready": true])
+            }
         case "taiyuPush":
             push.requestAndRegister(
                 authToken: body["token"] as? String,
