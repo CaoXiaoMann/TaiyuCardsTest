@@ -4,7 +4,7 @@
 # 无 Xcode 工程，GitHub Actions macos 上 swiftc 直编 arm64 二进制，
 # 手工组 .app 后 zip 成未签名 IPA，走 artifact 下载、用户自签安装。
 # 本 workflow 编正式壳：App 名「Thai Cards」、bundle com.xiaoman.taiyu.cards、
-# 包内正式 Z49 内容 + logo，装上直接覆盖旧正式 App（学习记录容器保留）。
+# 包内正式 Z58 内容 + logo，装上直接覆盖旧正式 App（学习记录容器保留）。
 #
 # 触发：只有手动 workflow_dispatch，没有 push 触发——
 # 推送代码不会自动打包，必须在 GitHub Actions 页面手动点 Run workflow。
@@ -105,8 +105,8 @@ jobs:
               <key>UIPrerenderedIcon</key><true/>
             </dict></dict>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>1.0.37</string>
-            <key>CFBundleVersion</key><string>38</string>
+            <key>CFBundleShortVersionString</key><string>1.0.38</string>
+            <key>CFBundleVersion</key><string>39</string>
             <key>LSRequiresIPhoneOS</key><true/>
             <key>UILaunchScreen</key><dict/>
             <key>MinimumOSVersion</key><string>16.0</string>
@@ -121,7 +121,7 @@ jobs:
           PLIST
           plutil -lint TaiyuCards.app/Info.plist
           # 包内正式网页：Resources 里除 README 外的文件按原目录结构进包
-          # （正式 Z49 index.html + assets 非音频完整包，音频走音频站）。
+          # （正式 Z58 index.html + assets 非音频完整包，音频走音频站）。
           (cd Resources && tar cf - --exclude README.md .) | (cd TaiyuCards.app && tar xf -)
           if [ ! -f TaiyuCards.app/index.html ]; then
             echo "::error::包内无 index.html"; exit 1
