@@ -6,7 +6,8 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF8F1" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
-    <script>try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_th!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",_dk?"dark":"light");var _chrome=_dk?"#000000":"#FBF8F1";var _cs=document.querySelector('meta[name="color-scheme"]');if(_cs)_cs.setAttribute("content",_th==="light"?"light":(_th==="dark"?"dark":"light dark"));var _tms=document.querySelectorAll('meta[name="theme-color"]');_tms.forEach(function(m,i){if(i===0){m.removeAttribute("media");m.setAttribute("content",_chrome);}else if(m.parentNode){m.parentNode.removeChild(m);}});document.documentElement.style.backgroundColor=_chrome;if(_th==="light"||_th==="dark")document.documentElement.style.colorScheme=_th;}catch(e){}</script>
+    <script>if (window.__taiyuNativeApp) { document.documentElement.classList.add("native-app"); } /* 只认新壳注入标志：旧壳只有 taiyuTheme、无原生底，误判会把环境光关掉 */
+try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_th!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",_dk?"dark":"light");var _chrome=_dk?"#000000":"#FBF8F1";var _cs=document.querySelector('meta[name="color-scheme"]');if(_cs)_cs.setAttribute("content",_th==="light"?"light":(_th==="dark"?"dark":"light dark"));var _tms=document.querySelectorAll('meta[name="theme-color"]');_tms.forEach(function(m,i){if(i===0){m.removeAttribute("media");m.setAttribute("content",_chrome);}else if(m.parentNode){m.parentNode.removeChild(m);}});document.documentElement.style.backgroundColor=_chrome;if(_th==="light"||_th==="dark")document.documentElement.style.colorScheme=_th;}catch(e){}</script>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/png" href="assets/logo-light.png?v=20261212newlogo2" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/png" href="assets/logo-dark.png?v=20261212newlogo2" media="(prefers-color-scheme: dark)" />
@@ -1775,7 +1776,7 @@
         pointer-events: none; border: none; padding: 0; font-size: 16px;
         color: transparent; background: transparent;
       }
-      .tp-kb-panel { background: var(--bg); border-radius: 14px; padding: 6px 4px 2px; user-select: none; -webkit-user-select: none; }
+      .tp-kb-panel { background: transparent; border-radius: 14px; padding: 6px 4px 2px; user-select: none; -webkit-user-select: none; }
       /* §176 站内键盘右上角收起钮（用户定：只加收起钮、不要显示按钮；
          收起后顶部同步「系统优先」，再显示靠顶部切回虚拟） */
       .tp-kb-head { display: flex; justify-content: flex-end; margin-bottom: 4px; }
@@ -4337,7 +4338,7 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   html[data-theme="dark"] .splash{background:radial-gradient(720px 520px at 50% 30%,rgba(240,138,75,.16),transparent 70%),var(--bg)}
   /* P2 修（Z57 审计）：data-theme 未写入（隐私模式 localStorage 异常）时系统深色兜底，不闪白 */
   @media (prefers-color-scheme:dark){
-    html:not([data-theme="light"]) .splash{background:radial-gradient(720px 520px at 50% 30%,rgba(240,138,75,.16),transparent 70%),#111113}
+    html:not([data-theme="light"]) .splash{background:radial-gradient(720px 520px at 50% 30%,rgba(240,138,75,.16),transparent 70%),#000000}
     html:not([data-theme="light"]) .splash-logo-wrap .logo-light{display:none}
     html:not([data-theme="light"]) .splash-logo-wrap .logo-dark{display:block}
   }
@@ -4573,6 +4574,157 @@ html[data-theme="light"] .tab-glider {
   border-color: rgba(255,255,255,.9);
 }
     </style>
+<style id="chrome-seam-z68">
+/* Z68+ 顶底纯色无缝衔接 + 设置四磁贴居中 + 全页底色统一（2026-12-15）：
+   1. --ambient 两团径向光中心收至 40% / 60%、垂直半径 30% 并降 alpha；
+      顶/底纯色保护渐变百分比多档缓淡（0..13% 纯色，20/27/34/42% 逐档淡出，底边对称），
+      状态栏与底部安全区 100% 落回纯色 #FBF8F1 / #000000，环境光缓缓显形不留横线（Z69）。
+   2. 全局底色只由 body::before fixed 全屏层渲染，Tab 垫层去掉、胶囊外阴影去掉（Z69）。
+   3. .is-scrolled 玻璃页头顶部 0% 先落纯色再过渡半透明，并去掉顶边 1px 高光线。
+   4. #settingsScreen .set-grid .set-tile flex 纵向居中，图标/标题/副文案横向居中（§204 旧口径，Z69 恢复 align-items:center，勿改 flex-start）。 */
+:root, html[data-theme="light"] {
+  --glass-bar: linear-gradient(180deg, #FBF8F1 0%, rgba(251,248,241,.92) 38%, rgba(251,248,241,.74) 100%);
+  --ambient: linear-gradient(180deg, #FBF8F1 0%, #FBF8F1 13%, rgba(251,248,241,.85) 20%, rgba(251,248,241,.55) 27%, rgba(251,248,241,.25) 34%, rgba(251,248,241,0) 42%, rgba(251,248,241,0) 58%, rgba(251,248,241,.25) 66%, rgba(251,248,241,.55) 73%, rgba(251,248,241,.85) 80%, #FBF8F1 87%, #FBF8F1 100%),
+    radial-gradient(88% 30% at 82% 40%, rgba(232,118,45,.08), rgba(232,118,45,0) 60%),
+    radial-gradient(88% 30% at -5% 60%, rgba(11,122,85,.05), rgba(11,122,85,0) 60%), #FBF8F1;
+  --ambient-mask: #FBF8F1;
+}
+html[data-theme="dark"] {
+  --glass-bar: linear-gradient(180deg, #000000 0%, rgba(0,0,0,.90) 38%, rgba(0,0,0,.72) 100%);
+  --ambient: linear-gradient(180deg, #000000 0%, #000000 13%, rgba(0,0,0,.85) 20%, rgba(0,0,0,.55) 27%, rgba(0,0,0,.25) 34%, rgba(0,0,0,0) 42%, rgba(0,0,0,0) 58%, rgba(0,0,0,.25) 66%, rgba(0,0,0,.55) 73%, rgba(0,0,0,.85) 80%, #000000 87%, #000000 100%),
+    radial-gradient(88% 30% at 82% 40%, rgba(255,159,10,.04), rgba(255,159,10,0) 60%),
+    radial-gradient(88% 30% at -5% 60%, rgba(100,210,255,.03), rgba(100,210,255,0) 60%), #000000;
+  --ambient-mask: #000000;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --glass-bar: linear-gradient(180deg, #000000 0%, rgba(0,0,0,.90) 38%, rgba(0,0,0,.72) 100%);
+    --ambient: linear-gradient(180deg, #000000 0%, #000000 13%, rgba(0,0,0,.85) 20%, rgba(0,0,0,.55) 27%, rgba(0,0,0,.25) 34%, rgba(0,0,0,0) 42%, rgba(0,0,0,0) 58%, rgba(0,0,0,.25) 66%, rgba(0,0,0,.55) 73%, rgba(0,0,0,.85) 80%, #000000 87%, #000000 100%),
+      radial-gradient(88% 30% at 82% 40%, rgba(255,159,10,.04), rgba(255,159,10,0) 60%),
+      radial-gradient(88% 30% at -5% 60%, rgba(100,210,255,.03), rgba(100,210,255,0) 60%), #000000;
+    --ambient-mask: #000000;
+  }
+  html:not([data-theme="light"]) body.view-settings { background: var(--ambient); }
+  html:not([data-theme="light"]) #settingsScreen { background: transparent; }
+  html:not([data-theme="light"]) .tabbar::before,
+  html:not([data-theme="light"]) body.view-settings .tabbar::before { background: var(--ambient-mask); }
+}
+.tabbar::before, body.view-settings .tabbar::before,
+html[data-theme="light"] .tabbar::before, html[data-theme="light"] body.view-settings .tabbar::before,
+html[data-theme="dark"] .tabbar::before, html[data-theme="dark"] body.view-settings .tabbar::before {
+  background: var(--ambient-mask);
+}
+.page-head.is-scrolled, .tp-head.is-scrolled, .home-head.is-scrolled, .topbar.is-scrolled,
+html.standalone .home-head.is-scrolled,
+html[data-theme="light"] .page-head.is-scrolled, html[data-theme="light"] .tp-head.is-scrolled,
+html[data-theme="light"] .home-head.is-scrolled, html[data-theme="light"] .topbar.is-scrolled,
+html[data-theme="dark"] .page-head.is-scrolled, html[data-theme="dark"] .tp-head.is-scrolled,
+html[data-theme="dark"] .home-head.is-scrolled, html[data-theme="dark"] .topbar.is-scrolled {
+  background: var(--glass-bar);
+  box-shadow: inset 0 -1px 0 var(--glass-bar-edge);
+}
+/* Z69 全局底色一层渲染（2026-12-15 用户定：全局颜色统一、顶底渲染成全局）：
+   全站只由 body::before 这一张 fixed 全屏层画底色（含顶部/底部安全区），
+   body 与各屏一律透明，不再各页各画一份、Tab 下不再垫一整幅纯色带；
+   顶/底边缘仍落回纯色与状态栏/安全区同色，环境光多档缓淡显形不留横线。
+   Tab 胶囊外阴影去掉，只留内侧高光。 */
+body, body.view-settings,
+html[data-theme="light"] body, html[data-theme="dark"] body,
+html[data-theme="light"] body.view-settings, html[data-theme="dark"] body.view-settings {
+  background: transparent;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--ambient);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) body,
+  html:not([data-theme="light"]) body.view-settings { background: transparent; }
+}
+.tabbar::before, body.view-settings .tabbar::before,
+html[data-theme="light"] .tabbar::before, html[data-theme="light"] body.view-settings .tabbar::before,
+html[data-theme="dark"] .tabbar::before, html[data-theme="dark"] body.view-settings .tabbar::before {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .tabbar::before,
+  html:not([data-theme="light"]) body.view-settings .tabbar::before { display: none; }
+}
+.tabbar, .tabbar::after,
+html[data-theme="light"] .tabbar::after, html[data-theme="dark"] .tabbar::after {
+  box-shadow: inset 0 1px .5px rgba(255,255,255,.22);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .tabbar::after {
+    box-shadow: inset 0 1px .5px rgba(255,255,255,.22);
+  }
+}
+#settingsScreen .set-grid .set-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 14px 12px 12px;
+}
+/* 高度优化：四磁贴内容约 82px，原行高+大内边距挤到溢出、看着贴顶；
+   剩余高度多分给磁贴区（flex 2→2.4、下限 224），概览/性别/整行少分，
+   内容真居中上下留白匀称；矮屏装不下照旧滚动不裁切。 */
+#settingsScreen .set-banner { flex: .5 1 auto; }
+#settingsScreen .set-gender { flex: .7 1 auto; }
+#settingsScreen .set-grid { flex: 2.4 1 auto; min-height: 224px; }
+#settingsScreen .set-wide { flex: .45 1 auto; }
+#settingsScreen .set-grid .set-tile .ic { margin: 0 auto; }
+#settingsScreen .set-grid .set-tile .nm,
+#settingsScreen .set-grid .set-tile .ct { text-align: center; }
+/* 设置页底色统一：走全局 body::before 一层，body 与屏一律透明，不再单独画一份 */
+body.view-settings, html[data-theme="light"] body.view-settings, html[data-theme="dark"] body.view-settings { background: transparent; }
+#settingsScreen, html[data-theme="light"] #settingsScreen, html[data-theme="dark"] #settingsScreen { background: transparent; }
+/* 合入补：本块在文件末尾会盖掉前面 prefers-reduced-transparency 的纯色口径，重新钉回纯色 */
+@media (prefers-reduced-transparency: reduce) {
+  :root, html[data-theme="light"] { --ambient: #FBF8F1; --ambient-mask: #FBF8F1; --glass-bar: #FBF8F1; }
+  html[data-theme="dark"] { --ambient: #000000; --ambient-mask: #000000; --glass-bar: #000000; }
+}
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) { --ambient: #000000; --ambient-mask: #000000; --glass-bar: #000000; }
+}
+
+/* Z69+ B1/B3/B4/B6 补全（2026-12-15）：
+   - App 壳（html.native-app）由 SwiftUI NativeAmbientBackground 全屏铺底，网页 html/body/body::before 透明防双层渐变；
+   - Safari 顶/底栏外框仍走 theme-color + 锚点，底栏 .navbar / .done-actions-bar 底边落纯色 #000000 / #FBF8F1；
+   - .tab-glider 去掉外阴影，仅保留内侧高光；支持原生 Tab 握手隐藏（html.native-tab-ready）与网页跟手滑动（.is-dragging / .preview）。 */
+html.native-app, html.native-app body,
+html.native-app[data-theme="light"], html.native-app[data-theme="dark"],
+html.native-app[data-theme="light"] body, html.native-app[data-theme="dark"] body {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+html.native-app body::before { display: none !important; }
+html[data-theme="dark"] .topbar, html[data-theme="dark"] .navbar, html[data-theme="dark"] .done-actions-bar {
+  background: linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.92) 62%, #000000 100%);
+}
+html[data-theme="light"] .topbar, html[data-theme="light"] .navbar, html[data-theme="light"] .done-actions-bar {
+  background: linear-gradient(180deg, rgba(251,248,241,.74) 0%, rgba(251,248,241,.92) 62%, #FBF8F1 100%);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .topbar, html:not([data-theme="light"]) .navbar, html:not([data-theme="light"]) .done-actions-bar {
+    background: linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.92) 62%, #000000 100%);
+  }
+}
+.tab-glider,
+html[data-theme="light"] .tab-glider {
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(27,27,29,.06);
+}
+html[data-theme="dark"] .tab-glider {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .tab-glider {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+  }
+}
+#settingsScreen .set-grid .set-tile { min-height: 108px; }
+html.native-tab-ready .tabbar { display: none !important; }
+.tabbar { touch-action: pan-y; }
+.tabbar.is-dragging .tab-glider { transition: none !important; }
+.tab-btn.preview { color: var(--ink); }
+</style>
 </head>
   <body class="view-start tp-top-collapsed">
     <div class="splash" id="splashScreen" role="img" aria-label="泰语单词卡">
@@ -6189,7 +6341,7 @@ html[data-theme="light"] .tab-glider {
       /* 底部三 tab 的高亮与当前视图同源（显隐由 CSS 按 view-* 类控制，这里只管选中态与角标）：
          详情页按来源高亮——从查词进高亮查词、从单词本进高亮单词本、从背词卡进高亮学习。
          切 tab 只换视图，不动牌堆与当前词（order / idx / currentMode 都不碰） */
-      function syncTabs() {
+      function syncTabs(noAnim) {
         var bar = document.getElementById("tabbar");
         if (!bar) return;
         var cl = document.body.classList, tab = null;
@@ -6214,7 +6366,7 @@ html[data-theme="light"] .tab-glider {
            量不到（隐藏/0 宽）时保留 CSS 公式兜底，resize/字体就绪后重测 */
         var gliderEl = bar.querySelector(".tab-glider");
         var onBtn = ti >= 0 ? bar.querySelector('.tab-btn[data-tab="' + tab + '"]') : null;
-        var gliderFirst = gliderEl && !gliderEl.style.left; /* 首次量测加 no-anim，下一帧移除 */
+        var gliderFirst = gliderEl && (!gliderEl.style.left || noAnim === true); /* 首次或键盘恢复量测加 no-anim，下一帧移除 */
         if (gliderFirst) gliderEl.classList.add("no-anim");
         if (gliderEl && onBtn) { /* fixed 元素 offsetParent 为 null，只靠矩形宽度判隐藏 */
           var br = bar.getBoundingClientRect(), or = onBtn.getBoundingClientRect();
@@ -6237,14 +6389,177 @@ html[data-theme="light"] .tab-glider {
         });
         var badge = document.getElementById("tabBookBadge");
         if (badge) { badge.textContent = bookList.length || ""; badge.hidden = !bookList.length; }
+        if (typeof window.__taiyuSyncNativeTab === "function") {
+          window.__taiyuSyncNativeTab("sync", tab, bookList.length || 0);
+        }
       }
       /* 滑块量测随窗口/字体变化重测（只重定位，不改选中态） */
       var _tabGliderT = 0;
       window.addEventListener("resize", function () {
+        if (document.body.classList.contains("kb-open")) return;
         clearTimeout(_tabGliderT);
-        _tabGliderT = setTimeout(function () { syncTabs(); }, 120);
+        _tabGliderT = setTimeout(function () {
+          if (!document.body.classList.contains("kb-open")) syncTabs();
+        }, 120);
       });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { syncTabs(); });
+      /* Z69 原生 Tab 握手双向同步 + 网页端跟手横向滑动切换（2026-12-15） */
+      var _nativeTabReady = false;
+      function _isTabViewAllowed() {
+        var cl = document.body.classList;
+        return cl.contains("view-start") || cl.contains("view-search") || cl.contains("view-typing") ||
+          cl.contains("view-book") || cl.contains("view-detail") || cl.contains("view-settings") ||
+          cl.contains("view-reviewlist") || cl.contains("view-wordstart") || cl.contains("view-sentstart") ||
+          cl.contains("view-typingsettings") || cl.contains("view-updatesettings") || cl.contains("view-srs") ||
+          cl.contains("view-scenes") || cl.contains("view-scene") || cl.contains("view-dialogue") ||
+          cl.contains("view-tones") || cl.contains("view-sst"); /* 与 CSS .tabbar display:flex 的 17 个视图逐一对齐，漏一个原生接管后就缺 Tab */
+      }
+      function _currentTabId() {
+        var cl = document.body.classList;
+        if (cl.contains("view-start") || cl.contains("view-wordstart") || cl.contains("view-sentstart") || cl.contains("view-sst") || cl.contains("view-srs")) return "learn";
+        if (cl.contains("view-search")) return "search";
+        if (cl.contains("view-typing")) return "typing";
+        if (cl.contains("view-book")) return "book";
+        if (cl.contains("view-settings") || cl.contains("view-typingsettings") || cl.contains("view-updatesettings")) return "settings";
+        if (cl.contains("view-scenes") || cl.contains("view-scene") || cl.contains("view-dialogue") || cl.contains("view-tones") || cl.contains("view-reviewlist")) return "learn";
+        if (cl.contains("view-detail")) return detailFrom === "book" ? "book" : ((detailFrom === "card" || detailFrom === "scene") ? "learn" : "search");
+        return null;
+      }
+      window.__taiyuSyncNativeTab = function (action, tabId, badgeCount) {
+        try {
+          var mh = window.webkit && window.webkit.messageHandlers;
+          if (!mh || !mh.taiyuTab) return;
+          var vis = _isTabViewAllowed() && !document.body.classList.contains("kb-open");
+          var t = tabId !== undefined ? tabId : _currentTabId();
+          var b = badgeCount !== undefined ? badgeCount : (typeof bookList !== "undefined" ? bookList.length : 0);
+          mh.taiyuTab.postMessage({ action: action || "sync", tab: t, visible: !!vis, badge: b });
+        } catch (e) {}
+      };
+      window.__taiyuNativeTabReady = function (payload) {
+        var ok = payload === true || !!(payload && payload.ready);
+        _nativeTabReady = ok;
+        document.documentElement.classList.toggle("native-tab-ready", ok);
+      };
+      window.__taiyuSelectTab = function (payload) {
+        var t = typeof payload === "string" ? payload : (payload && payload.tab);
+        if (t === "learn" && typeof showStart === "function") showStart();
+        else if (t === "search" && typeof showSearch === "function") showSearch();
+        else if (t === "typing" && typeof showTyping === "function") showTyping();
+        else if (t === "book" && typeof showBook === "function") showBook();
+        else if (t === "settings" && typeof showSettings === "function") showSettings();
+      };
+      (function initWebTabSwipe() {
+        var bar = document.getElementById("tabbar");
+        if (!bar) return;
+        var tabOrder = ["learn", "search", "typing", "book", "settings"];
+        var state = null;
+        var suppressClickUntil = 0;
+        var lastHapticAt = 0;
+        function hapticLight() {
+          var now = Date.now();
+          if (now - lastHapticAt < 45) return;
+          lastHapticAt = now;
+          try {
+            var mh = window.webkit && window.webkit.messageHandlers;
+            if (mh && mh.taiyuHaptic) mh.taiyuHaptic.postMessage("light");
+          } catch (e) {}
+        }
+        bar.addEventListener("click", function (e) {
+          if (Date.now() < suppressClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+        bar.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          if (_nativeTabReady || document.body.classList.contains("kb-open")) return;
+          var glider = bar.querySelector(".tab-glider");
+          var btns = bar.querySelectorAll(".tab-btn");
+          if (!glider || btns.length !== 5) return;
+          var br = bar.getBoundingClientRect();
+          if (br.width <= 0) return;
+          var firstRect = btns[0].getBoundingClientRect();
+          var lastRect = btns[4].getBoundingClientRect();
+          var stepW = (lastRect.left - firstRect.left) / 4;
+          if (stepW <= 0) return;
+          var padLeft = firstRect.left - br.left - bar.clientLeft;
+          var padTop = firstRect.top - br.top - bar.clientTop;
+          var curIdx = Math.max(0, tabOrder.indexOf(_currentTabId()));
+          state = {
+            id: e.pointerId, startX: e.clientX, startY: e.clientY,
+            barLeft: br.left, barCenterY: br.top + br.height / 2, barH: br.height,
+            padLeft: padLeft, padTop: padTop, stepW: stepW, btnW: firstRect.width, btnH: firstRect.height,
+            startIdx: curIdx, hoverIdx: curIdx, pos: curIdx,
+            dragging: false, verticalLocked: false, raf: 0, glider: glider, btns: btns
+          };
+        });
+        bar.addEventListener("pointermove", function (e) {
+          if (!state || e.pointerId !== state.id || state.verticalLocked) return;
+          var dx = e.clientX - state.startX;
+          var dy = e.clientY - state.startY;
+          if (!state.dragging) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+              state.verticalLocked = true;
+              return;
+            }
+            if (Math.abs(dx) >= 8 && Math.abs(dx) > Math.abs(dy)) {
+              state.dragging = true;
+              bar.classList.add("is-dragging");
+              try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+            } else {
+              return;
+            }
+          }
+          e.preventDefault();
+          var relX = e.clientX - state.barLeft - state.padLeft - state.btnW / 2;
+          var pos = Math.max(0, Math.min(4, relX / state.stepW));
+          state.pos = pos;
+          var hover = Math.round(pos);
+          if (hover !== state.hoverIdx) {
+            state.hoverIdx = hover;
+            hapticLight();
+            for (var i = 0; i < state.btns.length; i++) {
+              state.btns[i].classList.toggle("preview", i === hover);
+            }
+          }
+          if (!state.raf) {
+            state.raf = requestAnimationFrame(function () {
+              if (!state) return;
+              state.raf = 0;
+              var tx = state.padLeft + state.pos * state.stepW;
+              state.glider.style.width = state.btnW + "px";
+              state.glider.style.height = state.btnH + "px";
+              state.glider.style.transform = "translate(" + tx + "px," + state.padTop + "px)";
+            });
+          }
+        });
+        function finishDrag(e, cancelled) {
+          if (!state || e.pointerId !== state.id) return;
+          var s = state;
+          state = null;
+          if (s.raf) cancelAnimationFrame(s.raf);
+          if (!s.dragging) return;
+          suppressClickUntil = Date.now() + 350;
+          try { if (bar.hasPointerCapture && bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); } catch (err) {}
+          bar.classList.remove("is-dragging");
+          for (var i = 0; i < s.btns.length; i++) s.btns[i].classList.remove("preview");
+          var outOfBounds = cancelled || Math.abs(e.clientY - s.barCenterY) > s.barH * 1.4;
+          var targetIdx = outOfBounds ? s.startIdx : Math.round(s.pos);
+          var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (targetIdx !== s.startIdx) {
+            if (reduceMotion) s.glider.classList.add("no-anim");
+            window.__taiyuSelectTab(tabOrder[targetIdx]);
+            if (reduceMotion) requestAnimationFrame(function () { s.glider.classList.remove("no-anim"); });
+          } else {
+            if (typeof syncTabs === "function") syncTabs(reduceMotion);
+          }
+        }
+        bar.addEventListener("pointerup", function (e) { finishDrag(e, false); });
+        bar.addEventListener("pointercancel", function (e) { finishDrag(e, true); });
+      })();
+      if (typeof window.__taiyuSyncNativeTab === "function") {
+        window.__taiyuSyncNativeTab("hello");
+      }
       function inCardView() {
         return !VIEW_CLASSES.some(function (c) { return document.body.classList.contains(c); });
       }
@@ -10677,6 +10992,7 @@ html[data-theme="light"] .tab-glider {
          不改音高/共振峰，单点在 waPlayUrl 修全站慢速（静态 Emma + 中转）。
          结果按 url@rate 缓存（上限 20），重复点慢速不重算。 */
       var waStretchMem = new Map();
+      var _waHann1024 = null;
       function waStretchBuffer(ctx, buf, rate, cacheKey) {
         if (!buf || !rate || (rate > 0.99 && rate < 1.01)) return buf; /* P1-3：>1 倍速也走 WSOLA 保调加速，不再原速播被 capMs 截断 */
         if (cacheKey && waStretchMem.has(cacheKey)) {
@@ -10691,27 +11007,42 @@ html[data-theme="light"] .tab-glider {
         var out = ctx.createBuffer(ch, outLen, sr);
         var ins = [], outs = [];
         for (var c = 0; c < ch; c++) { ins.push(buf.getChannelData(c)); outs.push(out.getChannelData(c)); }
-        var hann = new Float32Array(win);
-        for (var i = 0; i < win; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1));
+        if (!_waHann1024) {
+          _waHann1024 = new Float32Array(win);
+          for (var i = 0; i < win; i++) _waHann1024[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1));
+        }
+        var hann = _waHann1024;
         var env = new Float32Array(outLen);
-        var overlap = win - synHop, corrLen = 256, tol = 256;
+        var corrLen = 256, tol = 256;
         var mono = ins[0];
         for (var outPos = 0; outPos + win <= outLen; outPos += synHop) {
           var expect = Math.round(outPos * rate);
           if (expect >= inLen) break;
           var inPos = expect;
           if (outPos > 0) {
-            /* WSOLA：在期望位置附近找与已合成重叠段最相关的偏移，保周期连续 */
-            var best = -Infinity, bestDelta = 0;
+            /* WSOLA 粗-精两步搜索：先步长 4 粗扫，再 ±3 逐采样精搜，降 ~7x 主线程耗时且保周期连续 */
+            var best = -Infinity, bestCand = expect;
             var lo = Math.max(0, expect - tol), hi = Math.min(inLen - corrLen, expect + tol);
-            for (var cand = lo; cand <= hi; cand++) {
+            for (var cand = lo; cand <= hi; cand += 4) {
               var dot = 0, e1 = 0, e2 = 0;
-              for (var k = 0; k < corrLen; k++) {
+              for (var k = 0; k < corrLen; k += 2) {
                 var a = outs[0][outPos + k], b = mono[cand + k];
                 dot += a * b; e1 += a * a; e2 += b * b;
               }
               var score = (e1 > 1e-9 && e2 > 1e-9) ? dot / Math.sqrt(e1 * e2) : 0;
-              if (score > best) { best = score; bestDelta = cand - expect; }
+              if (score > best) { best = score; bestCand = cand; }
+            }
+            var fLo = Math.max(lo, bestCand - 3), fHi = Math.min(hi, bestCand + 3);
+            best = -Infinity;
+            var bestDelta = 0;
+            for (var cand2 = fLo; cand2 <= fHi; cand2++) {
+              var dot2 = 0, e1b = 0, e2b = 0;
+              for (var k2 = 0; k2 < corrLen; k2++) {
+                var a2 = outs[0][outPos + k2], b2 = mono[cand2 + k2];
+                dot2 += a2 * b2; e1b += a2 * a2; e2b += b2 * b2;
+              }
+              var score2 = (e1b > 1e-9 && e2b > 1e-9) ? dot2 / Math.sqrt(e1b * e2b) : 0;
+              if (score2 > best) { best = score2; bestDelta = cand2 - expect; }
             }
             inPos = expect + bestDelta;
           }
@@ -12278,15 +12609,41 @@ html[data-theme="light"] .tab-glider {
 
       /* §212 标题栏滚动分割线：平时无上下线，滚动容器离开顶部才淡出
          0.5px 底线（.is-scrolled）；顶部安全区与吸顶几何不动、不加遮罩 */
-      document.addEventListener("scroll", function (e) {
-        var t = e.target;
-        if (!t || !t.classList) return;
-        var head = null;
-        if (t.classList.contains("page-inner")) head = t.querySelector(".page-head, .tp-head");
-        else if (t.classList.contains("start-screen")) head = t.querySelector(".home-head");
-        else if (t.id === "card") head = document.querySelector(".topbar");
-        if (head) head.classList.toggle("is-scrolled", t.scrollTop > 4);
-      }, { capture: true, passive: true });
+      (function () {
+        var headCache = typeof WeakMap === "function" ? new WeakMap() : null;
+        var pendingTargets = [];
+        var scrollRaf = 0;
+        function resolveHead(t) {
+          if (headCache && headCache.has(t)) { var cachedHead = headCache.get(t); if (cachedHead && cachedHead.isConnected) return cachedHead; } /* 合入补：页头被重渲后缓存指向已摘除节点，须重新定位 */
+          var head = null;
+          if (t.classList.contains("page-inner")) head = t.querySelector(".page-head, .tp-head");
+          else if (t.classList.contains("start-screen")) head = t.querySelector(".home-head");
+          else if (t.id === "card") head = document.querySelector(".topbar");
+          if (headCache && head) headCache.set(t, head);
+          return head;
+        }
+        function flushScrollHeads() {
+          scrollRaf = 0;
+          for (var i = 0; i < pendingTargets.length; i++) {
+            var t = pendingTargets[i];
+            var head = resolveHead(t);
+            if (!head) continue;
+            var next = t.scrollTop > 4;
+            if (head.__isScrolled !== next) {
+              head.__isScrolled = next;
+              head.classList.toggle("is-scrolled", next);
+            }
+          }
+          pendingTargets.length = 0;
+        }
+        document.addEventListener("scroll", function (e) {
+          var t = e.target;
+          if (!t || !t.classList) return;
+          if (!t.classList.contains("page-inner") && !t.classList.contains("start-screen") && t.id !== "card") return;
+          if (pendingTargets.indexOf(t) < 0) pendingTargets.push(t);
+          if (!scrollRaf) scrollRaf = requestAnimationFrame(flushScrollHeads);
+        }, { capture: true, passive: true });
+      })();
 
       /* ---------- 练字键盘二级页（2026-12-11 用户定）：不跳打字页 ---------- */
       var TYPING_ROUND_KEY = "thai-cards-typing-round-v1";
@@ -14264,7 +14621,19 @@ function sstPlayStep(){
              点了单词解锁后切题才自动播，见 audioArmed）；
              传发音按钮，播放中按钮动效点亮、播完熄灭 */
           if (audioArmed) playItemAudio(item, false, $("tpBtnPlay"));
+          if (qIdx + 1 < queue.length) {
+            var nextTpItem = queue[qIdx + 1];
+            var prefetchQueueRef = queue, prefetchQIdx = qIdx;
+            setTimeout(function () {
+              if (!nextTpItem || queue !== prefetchQueueRef || queue[prefetchQIdx + 1] !== nextTpItem) return; /* 合入补：已切轮/跳题就不预抓，避免无谓 TTS 请求 */
+              if (nextTpItem.wi >= 0 && !nextTpItem._sub && WORDS[nextTpItem.wi]) prefetchUrl(wordAudioSrc(nextTpItem.wi, WORDS[nextTpItem.wi]));
+              else if (nextTpItem._sub && subWordAudioSrc(nextTpItem.word)) prefetchUrl(subWordAudioSrc(nextTpItem.word));
+              else prefetchTTS(nextTpItem.word, false);
+            }, 120);
+          }
         }
+        var _tpMeasureCtx = null;
+        var _tpFitCache = { key: "", size: 52, isSentence: false, allowBreak: false };
         function fitStage() {
           /* 实测缩字（2026-12-14 根因修）：旧三档 52/46/40 写死下限永不缩字，
              泰文无空格整段是一个 .tp-word-token、簇间任意断行每行居中出孤字
@@ -14280,15 +14649,24 @@ function sstPlayStep(){
              字号全程稳定不跳。单词本长句不新增过滤踢出题，靠缩字正常出题；
              scene 原有行数过滤保留不动。 */
           var stage = $("tpStage");
+          var wrap = $("tpStageWrap");
+          var avail = (wrap && wrap.clientWidth > 60) ? wrap.clientWidth : 358;
+          var curItem = queue[qIdx];
+          var fitKey = (curItem ? curItem.word : "") + "|" + activeList.length + "|" + avail;
+          if (_tpFitCache.key === fitKey) {
+            stage.classList.toggle("is-sentence", _tpFitCache.isSentence);
+            stage.classList.toggle("allow-break", _tpFitCache.allowBreak);
+            stage.style.fontSize = _tpFitCache.size + "px";
+            return _tpFitCache.size;
+          }
           var n = activeList.length;
           var size = n <= 5 ? 52 : (n <= 10 ? 46 : 40);
-          stage.classList.toggle("is-sentence", n > 10 || tokens.some(function (cl) { return cl.skip && cl.isSpace; }));
-          var wrap = $("tpStageWrap");
-          /* wrap 在 .tp-card 内边距之内，clientWidth 即词面可用宽（已扣卡片
-             内边距，不再重复扣）；量不到时兜底 358（同 sentenceLines 口径） */
-          var avail = (wrap && wrap.clientWidth > 60) ? wrap.clientWidth : 358;
+          var isSent = n > 10 || tokens.some(function (cl) { return cl.skip && cl.isSpace; });
+          stage.classList.toggle("is-sentence", isSent);
+          var allowBrk = false;
           if (tokens.length) {
-            var ctx = document.createElement("canvas").getContext("2d");
+            if (!_tpMeasureCtx) _tpMeasureCtx = document.createElement("canvas").getContext("2d");
+            var ctx = _tpMeasureCtx;
             var stack = (typeof TP_FONT_STACK !== "undefined" && TP_FONT_STACK) ||
               '"Sarabun", "Noto Sans Thai", "Thonburi", sans-serif';
             var fits = function (fs) {
@@ -14327,8 +14705,10 @@ function sstPlayStep(){
               return lines <= 2;
             };
             while (size > 18 && !fits(size)) size--;
-            stage.classList.toggle("allow-break", !fits(size));
+            allowBrk = !fits(size);
+            stage.classList.toggle("allow-break", allowBrk);
           }
+          _tpFitCache = { key: fitKey, size: size, isSentence: isSent, allowBreak: allowBrk };
           stage.style.fontSize = size + "px";
           return size;
         }
@@ -14596,6 +14976,7 @@ function sstPlayStep(){
           tpLayoutCache.set(key, layout);
           return layout;
         }
+        var _tpScratchCanvas = null, _tpScratchCtx = null;
         function paintClusterCanvas(canvas, layout, colors) {
           canvas.width = Math.ceil(layout.canvasW * layout.dpr);
           canvas.height = layout.ph;
@@ -14621,36 +15002,55 @@ function sstPlayStep(){
             out[i4] = rgb[0]; out[i4 + 1] = rgb[1]; out[i4 + 2] = rgb[2];
             out[i4 + 3] = Math.round(layout.partAlpha[p] * (rgb[3] == null ? 1 : rgb[3]));
           }
-          var full = document.createElement("canvas");
-          full.width = layout.pw; full.height = layout.ph;
-          full.getContext("2d").putImageData(img, 0, 0);
-          ctx.drawImage(full, -layout.cropL * layout.dpr, 0);
+          if (!_tpScratchCanvas) {
+            _tpScratchCanvas = document.createElement("canvas");
+            _tpScratchCtx = _tpScratchCanvas.getContext("2d");
+          }
+          if (_tpScratchCanvas.width !== layout.pw) _tpScratchCanvas.width = layout.pw;
+          if (_tpScratchCanvas.height !== layout.ph) _tpScratchCanvas.height = layout.ph;
+          _tpScratchCtx.putImageData(img, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(_tpScratchCanvas, -layout.cropL * layout.dpr, 0);
         }
+        var _tpColorCache = { key: "", val: null };
         function tpResolvedColors() {
+          /* §210 夜间练字词面：待打 48% 柔白、已打纯白、打错 #FF453A；
+             白天保持成分五色点亮不变。手动深色与跟随系统同口径 */
+          var theme = document.documentElement.getAttribute("data-theme") || "system";
+          var dark = theme === "dark" || (theme !== "light" && window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var cKey = theme + "|" + (dark ? 1 : 0);
+          if (_tpColorCache.key === cKey && _tpColorCache.val) return _tpColorCache.val;
+          if (dark) {
+            _tpColorCache = {
+              key: cKey,
+              val: {
+                lead: "#FFFFFF", cons: "#FFFFFF", vowel: "#FFFFFF", final: "#FFFFFF",
+                tone: "#FFFFFF", none: "#FFFFFF",
+                faint: "rgba(235,235,245,0.48)", error: "#FF453A"
+              }
+            };
+            return _tpColorCache.val;
+          }
           var cs = getComputedStyle(document.documentElement);
           function v(name, fallback) {
             var val = cs.getPropertyValue(name).trim();
             return val || fallback;
           }
-          /* §210 夜间练字词面：待打 48% 柔白、已打纯白、打错 #FF453A；
-             白天保持成分五色点亮不变。手动深色与跟随系统同口径 */
-          var theme = document.documentElement.getAttribute("data-theme");
-          var dark = theme === "dark" || (theme !== "light" && window.matchMedia &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-          if (dark) {
-            return {
-              lead: "#FFFFFF", cons: "#FFFFFF", vowel: "#FFFFFF", final: "#FFFFFF",
-              tone: "#FFFFFF", none: "#FFFFFF",
-              faint: "rgba(235,235,245,0.48)", error: "#FF453A"
-            };
-          }
-          return {
-            lead: v("--c-lead", "#7C3AED"), cons: v("--c-cons", "#2563EB"),
-            vowel: v("--c-vowel", "#DC2626"), final: v("--c-final", "#0D9D6C"),
-            tone: v("--c-tone", "#D97706"), none: v("--ink", "#262019"),
-            faint: "#9A907E", error: "#DC2626"
+          _tpColorCache = {
+            key: cKey,
+            val: {
+              lead: v("--c-lead", "#7C3AED"), cons: v("--c-cons", "#2563EB"),
+              vowel: v("--c-vowel", "#DC2626"), final: v("--c-final", "#0D9D6C"),
+              tone: v("--c-tone", "#D97706"), none: v("--ink", "#262019"),
+              faint: "#9A907E", error: "#DC2626"
+            }
           };
+          return _tpColorCache.val;
         }
+        var _tpStageKey = "";
+        var _tpClusterNodes = [];
+        var _tpSeqRev = 0;
         function renderStage() {
           var stage = $("tpStage");
           var fontSize = fitStage();
@@ -14659,23 +15059,35 @@ function sstPlayStep(){
           var inkTopMin = Infinity, inkBottomMax = 0;
           var firstActiveIdx = -1;
           for (var t2 = 0; t2 < tokens.length; t2++) if (!tokens[t2].skip) { firstActiveIdx = t2; break; }
-          function buildCluster(cl, cIdx) {
-            if (cl.skip) {
-              var sp = document.createElement("span");
-              if (cl.isSpace) { sp.className = "tp-skip-space"; return sp; }
-              sp.className = "tp-skip-sep";
-              sp.textContent = cl.chars.map(function (x) { return x.ch; }).join("");
-              return sp;
-            }
+          var curItem = queue[qIdx];
+          var stageKey = (curItem ? curItem.word : "") + "|" + fontSize + "|" + currentMode + "|" + _tpSeqRev + "|" + (palette === _tpColorCache.val ? _tpColorCache.key : "");
+          var canPatch = (_tpStageKey === stageKey && _tpClusterNodes.length === tokens.length && stage.childNodes.length > 0 && (!_tpClusterNodes.length || _tpClusterNodes[0].isConnected)); /* 合入补：词面节点已被外部清掉时不许 patch 已摘除节点 */
+          function updateClusterBox(box, cl, cIdx) {
+            if (cl.skip) return;
             var fullText = cl.chars.map(function (x) { return x.ch; }).join("");
             var isCur = curTarget && curTarget.clusterIdx === cIdx;
             var anyLit = activeList.indexOf(cl.chars[0]) < pos;
             var showHintCluster = revealFirst && cIdx === firstActiveIdx;
             var showReal = currentMode === "trace" || anyLit || showHintCluster;
-            var box = document.createElement("span");
+            var colors = showReal ? cl.chars.map(function (item) {
+              var idx = activeList.indexOf(item);
+              if (isCur && isErrState && idx === pos) return palette.error;
+              return (idx < pos || showHintCluster) ? palette[item.role] || palette.none : palette.faint;
+            }) : null;
+            var stateSig = (showReal ? "1" : "0") + "|" + (isCur ? ("c" + curTarget.subIdx + (isErrState ? "e" : "")) : "n") + "|" + (colors ? colors.join(",") : "");
+            if (box.__tpStateSig === stateSig) {
+              if (box.__tpLayout) {
+                if (box.__tpLayout.inkTop < inkTopMin) inkTopMin = box.__tpLayout.inkTop;
+                if (box.__tpLayout.inkBottom > inkBottomMax) inkBottomMax = box.__tpLayout.inkBottom;
+              }
+              return;
+            }
+            box.__tpStateSig = stateSig;
             box.className = "tp-cluster" + (isCur && isErrState ? " is-error" : "");
             box.setAttribute("aria-label", fullText);
+            while (box.firstChild) box.removeChild(box.firstChild);
             if (!showReal) {
+              box.__tpLayout = null;
               if (isCur) {
                 var hl0 = document.createElement("span");
                 hl0.className = "tp-hl-box " + (isErrState ? "err" : "cur");
@@ -14685,11 +15097,12 @@ function sstPlayStep(){
               var dot = document.createElement("span");
               dot.className = "tp-dot"; dot.style.color = "var(--faint)"; dot.textContent = "•";
               box.appendChild(dot);
-              return box;
+              return;
             }
             var prevCl = cIdx > 0 ? tokens[cIdx - 1] : null;
             var prevCh = (prevCl && !prevCl.skip) ? prevCl.chars[0].ch : "";
             var layout = measureClusterLayout(cl.chars, fontSize, prevCh);
+            box.__tpLayout = layout;
             if (layout.inkTop < inkTopMin) inkTopMin = layout.inkTop;
             if (layout.inkBottom > inkBottomMax) inkBottomMax = layout.inkBottom;
             if (isCur) {
@@ -14701,36 +15114,57 @@ function sstPlayStep(){
                 box.appendChild(hl);
               });
             }
-            var colors = cl.chars.map(function (item) {
-              var idx = activeList.indexOf(item);
-              if (isCur && isErrState && idx === pos) return palette.error;
-              return (idx < pos || showHintCluster) ? palette[item.role] || palette.none : palette.faint;
-            });
-            var cvs = document.createElement("canvas");
+            var cvs = box.__tpCanvas || document.createElement("canvas");
+            box.__tpCanvas = cvs;
             cvs.className = "tp-cluster-canvas";
             cvs.setAttribute("aria-hidden", "true");
             paintClusterCanvas(cvs, layout, colors);
             box.appendChild(cvs);
+          }
+          function buildCluster(cl, cIdx) {
+            if (cl.skip) {
+              var sp = document.createElement("span");
+              if (cl.isSpace) { sp.className = "tp-skip-space"; return sp; }
+              sp.className = "tp-skip-sep";
+              sp.textContent = cl.chars.map(function (x) { return x.ch; }).join("");
+              return sp;
+            }
+            var box = document.createElement("span");
+            updateClusterBox(box, cl, cIdx);
             return box;
           }
-          stage.innerHTML = "";
-          if (tokens.some(function (cl) { return cl.skip && cl.isSpace; })) {
-            var tokenWrap = null;
-            tokens.forEach(function (cl, cIdx) {
-              if (cl.skip && cl.isSpace) {
-                if (tokenWrap) { stage.appendChild(tokenWrap); tokenWrap = null; }
-                stage.appendChild(buildCluster(cl, cIdx));
-              } else {
-                if (!tokenWrap) {
-                  tokenWrap = document.createElement("span");
-                  tokenWrap.className = "tp-word-token";
-                }
-                tokenWrap.appendChild(buildCluster(cl, cIdx));
-              }
-            });
-            if (tokenWrap) stage.appendChild(tokenWrap);
+          if (canPatch) {
+            for (var ci = 0; ci < tokens.length; ci++) {
+              updateClusterBox(_tpClusterNodes[ci], tokens[ci], ci);
+            }
           } else {
-            tokens.forEach(function (cl, cIdx) { stage.appendChild(buildCluster(cl, cIdx)); });
+            _tpStageKey = stageKey;
+            _tpClusterNodes = [];
+            stage.innerHTML = "";
+            if (tokens.some(function (cl) { return cl.skip && cl.isSpace; })) {
+              var tokenWrap = null;
+              tokens.forEach(function (cl, cIdx) {
+                var node = buildCluster(cl, cIdx);
+                _tpClusterNodes.push(node);
+                if (cl.skip && cl.isSpace) {
+                  if (tokenWrap) { stage.appendChild(tokenWrap); tokenWrap = null; }
+                  stage.appendChild(node);
+                } else {
+                  if (!tokenWrap) {
+                    tokenWrap = document.createElement("span");
+                    tokenWrap.className = "tp-word-token";
+                  }
+                  tokenWrap.appendChild(node);
+                }
+              });
+              if (tokenWrap) stage.appendChild(tokenWrap);
+            } else {
+              tokens.forEach(function (cl, cIdx) {
+                var node = buildCluster(cl, cIdx);
+                _tpClusterNodes.push(node);
+                stage.appendChild(node);
+              });
+            }
           }
           /* 词面空隙按实际墨迹收（2026-12-11 用户真机：单词与翻译中间太空）：
              画布恒 2.05em 预留下标记，无下标记的词底部空出约 .69em。
@@ -14773,33 +15207,15 @@ function sstPlayStep(){
           if (THAI_IOS_KB.num.some(function (r) { return r.indexOf(ch) >= 0; })) return "num";
           return "";
         }
-        function renderKeyboard() {
-          var panel = $("tpKbPanel");
-          /* §186 打完（pos 到底）站内键盘不收起：照常渲染、无目标高亮，
-             按键点击由 handleInputChar/handleBackspace 的到底守卫忽略 */
-          if (!useBuiltinKb || !activeList.length || kbTempHidden) { syncKeyboardVisibility(); return; }
-          panel.classList.remove("tp-hidden");
-          var targetCh = activeList[pos] ? activeList[pos].ch : "";
-          var targetLayer = findKbLayerForChar(targetCh);
-          if (!manualLayerLocked && targetLayer) kbLayer = targetLayer;
-          var rows = THAI_IOS_KB[kbLayer] || THAI_IOS_KB.main;
-          panel.innerHTML = "";
-          var headRow = document.createElement("div");
-          headRow.className = "tp-kb-head";
-          var collapseBtn = document.createElement("button");
-          collapseBtn.type = "button"; collapseBtn.id = "tpKbCollapseBtn";
-          collapseBtn.className = "tp-kb-collapse-btn";
-          collapseBtn.textContent = "收起 ⌄";
-          collapseBtn.setAttribute("aria-label", "收起站内键盘");
-          collapseBtn.addEventListener("click", function () {
-            /* §176 收起=切回系统优先：顶部切换钮同步「系统优先」，
-               不自动弹系统键盘（点单词才唤起）；再显示虚拟靠顶部切换 */
-            useBuiltinKb = false; lsSet(LS_KB_KEY, "system");
-            syncKeyboardVisibility(); renderKeyboard();
-          });
-          headRow.appendChild(collapseBtn); panel.appendChild(headRow);
+        var _tpKbHeadBuilt = false;
+        var _tpKbLayerCache = {};
+        function buildKbLayerDom(layerName) {
+          var rows = THAI_IOS_KB[layerName] || THAI_IOS_KB.main;
           var rowsWrap = document.createElement("div");
           rowsWrap.className = "tp-kb-rows";
+          var charBtns = new Map();
+          var shiftBtns = [];
+          var layerBtns = [];
           rows.forEach(function (row) {
             var rowDiv = document.createElement("div");
             rowDiv.className = "tp-kb-row";
@@ -14817,18 +15233,20 @@ function sstPlayStep(){
                   btn.textContent = ch;
                 }
                 btn.setAttribute("aria-label", ch);
-                btn.className = ch === targetCh ? (isErrState ? "tp-kb-key target-err" : "tp-kb-key target") : "tp-kb-key";
+                btn.className = "tp-kb-key";
                 btn.addEventListener("click", function () { handleInputChar(ch); });
+                if (!charBtns.has(ch)) charBtns.set(ch, []);
+                charBtns.get(ch).push(btn);
               } else if (spec.type === "shift") {
                 btn.textContent = "⇧";
                 btn.setAttribute("aria-label", "切换上档");
-                var needShiftHint = (kbLayer === "main" && targetLayer === "shift") || (kbLayer === "shift" && targetLayer === "main");
-                btn.className = "tp-kb-key fn fn-edge" + (kbLayer === "shift" ? " active" : "") + (needShiftHint ? " hint-shift" : "");
+                btn.className = "tp-kb-key fn fn-edge" + (layerName === "shift" ? " active" : "");
                 btn.addEventListener("click", function () {
                   manualLayerLocked = true;
                   kbLayer = kbLayer === "shift" ? "main" : "shift";
                   renderKeyboard();
                 });
+                shiftBtns.push(btn);
               } else if (spec.type === "bksp") {
                 btn.textContent = "⌫";
                 btn.setAttribute("aria-label", "退格");
@@ -14837,14 +15255,13 @@ function sstPlayStep(){
               } else if (spec.type === "layer") {
                 btn.textContent = spec.label;
                 btn.setAttribute("aria-label", spec.to === "num" ? "数字符号键盘" : "泰文主键盘");
-                var needLayerHint = (spec.to === "num" && targetLayer === "num" && kbLayer !== "num") ||
-                                    (spec.to === "main" && (targetLayer === "main" || targetLayer === "shift") && kbLayer === "num");
-                btn.className = "tp-kb-key fn fn-layer" + (needLayerHint ? " hint-shift" : "");
+                btn.className = "tp-kb-key fn fn-layer";
                 btn.addEventListener("click", function () {
                   manualLayerLocked = true;
                   kbLayer = spec.to;
                   renderKeyboard();
                 });
+                layerBtns.push({ btn: btn, to: spec.to });
               } else if (spec.type === "space") {
                 btn.className = "tp-kb-key fn fn-space";
                 btn.setAttribute("aria-label", "空格");
@@ -14860,7 +15277,59 @@ function sstPlayStep(){
             });
             rowsWrap.appendChild(rowDiv);
           });
-          panel.appendChild(rowsWrap);
+          return { el: rowsWrap, charBtns: charBtns, shiftBtns: shiftBtns, layerBtns: layerBtns, lastTargetBtns: [] };
+        }
+        function renderKeyboard() {
+          var panel = $("tpKbPanel");
+          /* §186 打完（pos 到底）站内键盘不收起：照常渲染、无目标高亮，
+             按键点击由 handleInputChar/handleBackspace 的到底守卫忽略 */
+          if (!useBuiltinKb || !activeList.length || kbTempHidden) { syncKeyboardVisibility(); return; }
+          panel.classList.remove("tp-hidden");
+          if (_tpKbHeadBuilt && !panel.querySelector(".tp-kb-head")) { _tpKbHeadBuilt = false; _tpKbLayerCache = {}; } /* 合入补：面板被外部清空后缓存层已摘除，须重建不许只改 display */
+          var targetCh = activeList[pos] ? activeList[pos].ch : "";
+          var targetLayer = findKbLayerForChar(targetCh);
+          if (!manualLayerLocked && targetLayer) kbLayer = targetLayer;
+          var activeLayerName = THAI_IOS_KB[kbLayer] ? kbLayer : "main";
+          if (!_tpKbHeadBuilt) {
+            _tpKbHeadBuilt = true;
+            panel.innerHTML = "";
+            var headRow = document.createElement("div");
+            headRow.className = "tp-kb-head";
+            var collapseBtn = document.createElement("button");
+            collapseBtn.type = "button"; collapseBtn.id = "tpKbCollapseBtn";
+            collapseBtn.className = "tp-kb-collapse-btn";
+            collapseBtn.textContent = "收起 ⌄";
+            collapseBtn.setAttribute("aria-label", "收起站内键盘");
+            collapseBtn.addEventListener("click", function () {
+              /* §176 收起=切回系统优先：顶部切换钮同步「系统优先」，
+                 不自动弹系统键盘（点单词才唤起）；再显示虚拟靠顶部切换 */
+              useBuiltinKb = false; lsSet(LS_KB_KEY, "system");
+              syncKeyboardVisibility(); renderKeyboard();
+            });
+            headRow.appendChild(collapseBtn); panel.appendChild(headRow);
+          }
+          if (!_tpKbLayerCache[activeLayerName]) {
+            _tpKbLayerCache[activeLayerName] = buildKbLayerDom(activeLayerName);
+            panel.appendChild(_tpKbLayerCache[activeLayerName].el);
+          }
+          Object.keys(_tpKbLayerCache).forEach(function (k) {
+            _tpKbLayerCache[k].el.style.display = (k === activeLayerName) ? "" : "none";
+          });
+          var entry = _tpKbLayerCache[activeLayerName];
+          entry.lastTargetBtns.forEach(function (b) { b.classList.remove("target", "target-err"); });
+          entry.lastTargetBtns = [];
+          var nextBtns = targetCh ? entry.charBtns.get(targetCh) : null;
+          if (nextBtns) {
+            var cls = isErrState ? "target-err" : "target";
+            nextBtns.forEach(function (b) { b.classList.add(cls); entry.lastTargetBtns.push(b); });
+          }
+          var needShiftHint = (activeLayerName === "main" && targetLayer === "shift") || (activeLayerName === "shift" && targetLayer === "main");
+          entry.shiftBtns.forEach(function (b) { b.classList.toggle("hint-shift", needShiftHint); });
+          entry.layerBtns.forEach(function (it) {
+            var needLayerHint = (it.to === "num" && targetLayer === "num" && activeLayerName !== "num") ||
+                                (it.to === "main" && (targetLayer === "main" || targetLayer === "shift") && activeLayerName === "num");
+            it.btn.classList.toggle("hint-shift", needLayerHint);
+          });
         }
         function handleInputChar(ch) {
           if (pos >= activeList.length) return;
@@ -14876,7 +15345,7 @@ function sstPlayStep(){
             var clU = tokens[target.clusterIdx];
             if (clU) { var i1 = clU.chars.indexOf(activeList[pos]), i2 = clU.chars.indexOf(activeList[pos + 1]);
               if (i1 >= 0 && i2 >= 0) { var t2 = clU.chars[i1]; clU.chars[i1] = clU.chars[i2]; clU.chars[i2] = t2;
-                clU.chars.forEach(function (u, si) { u.subIdx = si; }); } }
+                clU.chars.forEach(function (u, si) { u.subIdx = si; }); _tpSeqRev++; } }
             target = activeList[pos];
           }
           if (ch === target.ch) {
@@ -15691,6 +16160,7 @@ function sstPlayStep(){
               tpFontReady = true;
               document.fonts.load('700 44px Sarabun').then(function () {
                 tpLayoutCache.clear();
+                _tpFitCache.key = ""; _tpStageKey = ""; /* 合入补：字体到位后字号与簇画布必须重测重绘，增量缓存不许沿用旧字体结果 */
                 if (started) renderStage();
               }).catch(function () {});
             }
@@ -16352,6 +16822,8 @@ function sstPlayStep(){
         var queued = [], scanRaf = 0;
         function queueScan(node) {
           if (!node || node.nodeType !== 1) return;
+          if (node.tagName === "CANVAS" || (node.classList && (node.classList.contains("tp-cluster") || node.classList.contains("tp-hl-box") || node.classList.contains("tp-word-token") || node.classList.contains("tp-kb-rows")))) return;
+          if (node.closest && (node.closest("#tpStage") || node.closest("#tpKbPanel"))) return;
           queued.push(node);
           if (scanRaf) return;
           scanRaf = requestAnimationFrame(function () {
@@ -17038,10 +17510,22 @@ function sstPlayStep(){
 })();
 </script>
 <script>
-/* Z63 键盘状态检测：可编辑元素聚焦(触屏) / visualViewport 被键盘压缩 / 练字站内键盘面板显示，
-   任一成立给 body 加 kb-open 隐藏 Tab；收键盘、切页、汇总页自动恢复。 */
+/* Z63/Z68+ 键盘状态检测与 Tab 归位稳定门控：
+   1. 弹出（站内面板 / 触屏输入聚焦 / visualViewport 压缩 / 原生 __taiyuKeyboard）立即加 kb-open 隐藏 Tab。
+   2. 收起不靠 80ms 硬等，通过 visualViewport + innerHeight 连续 3 帧稳定且恢复至基准高度后才摘除 kb-open，
+      避免 iOS 收起动画中途 Tab 闪现在键盘上方或滑块量测到错误矩形。
+   3. 摘除 kb-open 前先锁 .tab-glider.no-anim，同一帧 syncTabs(true) 以真实矩形重测滑块，次帧兜底校验后解锁动画。 */
 (function () {
-  var baseH = 0;
+  var baseH = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+  var nativeKbOpen = null;
+  var closeRaf = 0;
+  var stableCount = 0;
+  var lastVh = -1;
+  var lastWinH = -1;
+  var lastFocusOutAt = 0;
+  var wasShrunk = false;
+  var gateStartAt = 0;
+
   function editable(el) {
     if (!el) return false;
     if (el.isContentEditable) return true;
@@ -17052,35 +17536,161 @@ function sstPlayStep(){
     }
     return false;
   }
-  function syncKb() {
+
+  function currentVh() {
+    return window.visualViewport ? window.visualViewport.height : (window.innerHeight || 0);
+  }
+
+  function computeState() {
     var panel = document.getElementById("tpKbPanel");
     var builtin = !!(panel && !panel.classList.contains("tp-hidden") &&
       document.body.classList.contains("view-typing"));
     var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     var isEdit = editable(document.activeElement);
     var focused = isEdit && coarse;
+    var vh = currentVh();
+    var winH = window.innerHeight || vh;
+    baseH = Math.max(baseH, vh, winH);
     var shrunk = false;
-    if (window.visualViewport) {
-      var vh = window.visualViewport.height;
-      if (!isEdit && Math.abs(window.innerHeight - vh) < 80) {
-        baseH = vh;
-      } else {
-        baseH = Math.max(baseH, vh);
-      }
-      if (coarse || isEdit) shrunk = baseH - vh > 120;
+    /* 合入补：桌面缩窗不是虚拟键盘，shrunk 只认触屏，避免 baseH 单调取大后误隐 Tab */
+    if ((coarse || wasShrunk) && baseH > 0) {
+      shrunk = (baseH - vh) > 80;
     }
-    document.body.classList.toggle("kb-open", !!(builtin || focused || shrunk));
+    if (shrunk) wasShrunk = true;
+    /* 合入补：原生明确报键盘已藏（下滑收键盘时输入框仍聚焦）时否决 focused/shrunk，
+       否则 Tab 会一直藏着；站内键盘面板不受否决 */
+    var active = !!(builtin || nativeKbOpen === true ||
+      (nativeKbOpen !== false && (focused || shrunk)));
+    return { active: active, vh: vh, winH: winH, shrunk: shrunk, isEdit: isEdit };
   }
-  document.addEventListener("focusin", function () { setTimeout(syncKb, 30); });
-  document.addEventListener("focusout", function () { setTimeout(syncKb, 80); setTimeout(syncKb, 350); });
+
+  function cancelCloseGate() {
+    gateStartAt = 0;
+    if (closeRaf) { cancelAnimationFrame(closeRaf); closeRaf = 0; }
+    stableCount = 0;
+    lastVh = -1;
+    lastWinH = -1;
+  }
+
+  function restoreTabClean() {
+    cancelCloseGate();
+    wasShrunk = false;
+    var bar = document.getElementById("tabbar");
+    var glider = bar && bar.querySelector(".tab-glider");
+    if (glider) glider.classList.add("no-anim");
+    document.body.classList.remove("kb-open");
+    if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
+    if (typeof syncTabs === "function") {
+      syncTabs(true);
+      requestAnimationFrame(function () {
+        if (!document.body.classList.contains("kb-open")) syncTabs(true);
+      });
+    }
+  }
+
+  function stepCloseGate() {
+    closeRaf = 0;
+    var st = computeState();
+    if (st.active) {
+      cancelCloseGate();
+      document.body.classList.add("kb-open");
+      return;
+    }
+    var sinceBlur = lastFocusOutAt ? (Date.now() - lastFocusOutAt) : 999;
+    var recovered = (baseH - st.vh) <= 20;
+    var steady = lastVh >= 0 && Math.abs(st.vh - lastVh) <= 1 && Math.abs(st.winH - lastWinH) <= 1;
+    lastVh = st.vh;
+    lastWinH = st.winH;
+    if (recovered && steady && (!wasShrunk || sinceBlur >= 120)) {
+      stableCount += 1;
+    } else {
+      stableCount = 0;
+    }
+    /* 合入补：安全兜底——工具栏展开/窗口尺寸永久变化时 vh 可能永远回不到 baseH-20，
+       门控不能无限等把 Tab 永久藏住；已确认不活跃满 1200ms 就归位 */
+    if (stableCount >= 3 && (sinceBlur >= 120 || !lastFocusOutAt)) {
+      restoreTabClean();
+    } else if (gateStartAt && Date.now() - gateStartAt >= 1200) {
+      restoreTabClean();
+    } else {
+      closeRaf = requestAnimationFrame(stepCloseGate);
+    }
+  }
+
+  function syncKb() {
+    var st = computeState();
+    if (st.active) {
+      cancelCloseGate();
+      if (!document.body.classList.contains("kb-open")) {
+        document.body.classList.add("kb-open");
+        if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
+      }
+      return;
+    }
+    if (!document.body.classList.contains("kb-open")) return;
+    if (!closeRaf) {
+      gateStartAt = Date.now();
+      lastVh = st.vh;
+      lastWinH = st.winH;
+      stableCount = 0;
+      closeRaf = requestAnimationFrame(stepCloseGate);
+    }
+  }
+
+  window.__taiyuKeyboard = function (info) {
+    if (typeof info === "boolean") {
+      nativeKbOpen = info;
+    } else if (info && typeof info === "object") {
+      if (typeof info.visible === "boolean") nativeKbOpen = info.visible;
+      else if (typeof info.showing === "boolean") nativeKbOpen = info.showing;
+      else if (typeof info.open === "boolean") nativeKbOpen = info.open;
+      else if (typeof info.isVisible === "boolean") nativeKbOpen = info.isVisible;
+      else if (info.height !== undefined || info.endHeight !== undefined) {
+        nativeKbOpen = Number(info.height || info.endHeight || 0) > 40;
+      }
+    }
+    syncKb();
+  };
+
+  document.addEventListener("focusin", function () {
+    nativeKbOpen = null; /* 新聚焦会话，原生旧的已藏状态作废，等 willShow 再确认 */
+    lastFocusOutAt = 0;
+    syncKb();
+    requestAnimationFrame(syncKb);
+  });
+  document.addEventListener("focusout", function () {
+    lastFocusOutAt = Date.now();
+    syncKb();
+    setTimeout(syncKb, 160);
+    setTimeout(syncKb, 380);
+  });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", syncKb);
     window.visualViewport.addEventListener("scroll", syncKb);
   }
   window.addEventListener("resize", syncKb);
-  window.addEventListener("orientationchange", function () { baseH = 0; setTimeout(syncKb, 300); });
+  window.addEventListener("orientationchange", function () {
+    baseH = 0;
+    wasShrunk = false;
+    setTimeout(function () {
+      baseH = Math.max(window.innerHeight || 0, currentVh());
+      syncKb();
+      if (!document.body.classList.contains("kb-open") && typeof syncTabs === "function") syncTabs(true);
+    }, 300);
+  });
   if (window.MutationObserver) {
-    var kbMo = new MutationObserver(syncKb);
+    var lastBodyCls = document.body.className.replace(/\bkb-open\b/g, "").trim();
+    var kbMo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].target === document.body) {
+          var nextCls = document.body.className.replace(/\bkb-open\b/g, "").trim();
+          if (nextCls === lastBodyCls) continue;
+          lastBodyCls = nextCls;
+        }
+        syncKb();
+        break;
+      }
+    });
     kbMo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     var panelEl = document.getElementById("tpKbPanel");
     if (panelEl) kbMo.observe(panelEl, { attributes: true, attributeFilter: ["class"] });
