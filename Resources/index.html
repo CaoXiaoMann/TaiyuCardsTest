@@ -4733,21 +4733,21 @@ html.native-tab-ready .tabbar { display: none !important; }
 /* 蓝色玻璃底 + 对齐 App Store 液态玻璃气泡：拖动时内部极清透、折射提亮、气泡膨胀+镜面高光边 */
 .tabbar::after,
 html[data-theme="light"] .tabbar::after {
-  background: linear-gradient(180deg, rgba(10,132,255,.16), rgba(0,122,255,.22)), rgba(235,245,255,.58);
+  background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,253,248,.58)), rgba(255,253,248,.58);
   border-color: rgba(255,255,255,.78);
   -webkit-backdrop-filter: blur(36px) saturate(190%);
   backdrop-filter: blur(36px) saturate(190%);
 }
 html[data-theme="dark"] .tabbar::after {
-  background: linear-gradient(180deg, rgba(10,132,255,.24), rgba(10,132,255,.16)), rgba(18,28,46,.66);
-  border-color: rgba(120,190,255,.28);
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05)), rgba(34,34,38,.66);
+  border-color: rgba(255,255,255,.14);
   -webkit-backdrop-filter: blur(36px) saturate(190%);
   backdrop-filter: blur(36px) saturate(190%);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .tabbar::after {
-    background: linear-gradient(180deg, rgba(10,132,255,.24), rgba(10,132,255,.16)), rgba(18,28,46,.66);
-    border-color: rgba(120,190,255,.28);
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05)), rgba(34,34,38,.66);
+    border-color: rgba(255,255,255,.14);
     -webkit-backdrop-filter: blur(36px) saturate(190%);
     backdrop-filter: blur(36px) saturate(190%);
   }
@@ -4760,20 +4760,20 @@ html[data-theme="dark"] .tabbar::after {
 }
 .tabbar.is-dragging .tab-glider,
 html[data-theme="light"] .tabbar.is-dragging .tab-glider {
-  background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(10,132,255,.05) 52%, rgba(255,255,255,.14));
+  background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.10) 52%, rgba(255,255,255,.14));
   border-color: rgba(255,255,255,.94);
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.96), inset 0 -1px 1px rgba(10,132,255,.25), 0 6px 20px rgba(0,80,180,.16);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.96), inset 0 -1px 1px rgba(255,255,255,.35), 0 6px 20px rgba(40,25,0,.14);
 }
 html[data-theme="dark"] .tabbar.is-dragging .tab-glider {
-  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(10,132,255,.04) 52%, rgba(255,255,255,.08));
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06) 52%, rgba(255,255,255,.08));
   border-color: rgba(255,255,255,.60);
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(10,132,255,.28), 0 8px 24px rgba(0,0,0,.38);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(255,255,255,.30), 0 8px 24px rgba(0,0,0,.38);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .tabbar.is-dragging .tab-glider {
-    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(10,132,255,.04) 52%, rgba(255,255,255,.08));
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06) 52%, rgba(255,255,255,.08));
     border-color: rgba(255,255,255,.60);
-    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(10,132,255,.28), 0 8px 24px rgba(0,0,0,.38);
+    box-shadow: inset 0 1.5px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(255,255,255,.30), 0 8px 24px rgba(0,0,0,.38);
   }
 }
 @media (prefers-reduced-motion: reduce) {
