@@ -1,14 +1,16 @@
 import Foundation
+import SwiftUI
 import UIKit
 import WebKit
 
-/// 网页 → 原生消息分发。处理器名与网页已登记契约一致，新增 taiyuLiveActivity。
+/// 网页 → 原生消息分发。处理器名与网页已登记契约一致，新增 taiyuLiveActivity / taiyuTheme。
 ///   taiyuAudio        {action:"play", id:number, url, rate} / {action:"stop"}
 ///   taiyuAudioDiag    {} → __taiyuNativeAudioDiag({ok:true, source:"swift_shell", …})
 ///   taiyuPurchase     {action:"buy"|"restore", token?:authToken}
 ///   taiyuUpdate       {action:"check"} → __taiyuUpdateStatus({state,…})
 ///   taiyuPush         {action:"register", token?:authToken, remindHour?:number}
 ///   taiyuLiveActivity {action:"start"|"update"|"end", title?, detail?, progress?}
+///   taiyuTheme        {theme:"light"|"dark"|"system", dark:Bool, chrome:String}
 /// 原生 → 网页只用已登记全局：__taiyuNativeAudioEvent / __taiyuNativeAudioDiag /
 /// __taiyuUpdateStatus / __taiyuAppleTxJws / __taiyuProUnlocked，
 /// 新增 __taiyuKeyboard（键盘 frame，网页未登记时静默）。
@@ -16,8 +18,14 @@ import WebKit
 public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     public static let handlerNames = [
         "taiyuAudio", "taiyuAudioDiag", "taiyuPurchase",
-        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity", "taiyuHaptic",
+        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity", "taiyuHaptic", "taiyuTheme",
     ]
+
+    private static let themeDefaultsKey = "taiyu.themeSel.v1"
+    private static let lightChromeUIColor = UIColor(red: 251.0 / 255.0, green: 248.0 / 255.0, blue: 241.0 / 255.0, alpha: 1.0) // #FBF8F1
+
+    @Published public var themeSel: String
+    @Published public var chromeDark: Bool
 
     public let js = JSBridge()
     public let audio = NativeAudioPlayer()
@@ -28,6 +36,16 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     public let liveActivity = LiveActivityManager()
 
     public override init() {
+        let saved = UserDefaults.standard.string(forKey: Self.themeDefaultsKey)
+        let initialSel = (saved == "light" || saved == "dark") ? saved! : "system"
+        self.themeSel = initialSel
+        if initialSel == "dark" {
+            self.chromeDark = true
+        } else if initialSel == "light" {
+            self.chromeDark = false
+        } else {
+            self.chromeDark = UIScreen.main.traitCollection.userInterfaceStyle == .dark
+        }
         super.init()
         audio.onEvent = { [weak self] type, id in
             self?.js.call("__taiyuNativeAudioEvent", ["type": type, "id": id])
@@ -42,7 +60,50 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
         liveActivity.onStatus = { [weak self] payload in self?.js.call("__taiyuUpdateStatus", payload) }
     }
 
-    public func attach(webView: WKWebView) { js.webView = webView }
+    public var preferredColorScheme: ColorScheme? {
+        switch themeSel {
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
+        }
+    }
+
+    public var chromeUIColor: UIColor {
+        switch themeSel {
+        case "dark":
+            return .black
+        case "light":
+            return Self.lightChromeUIColor
+        default:
+            return UIColor { tc in
+                tc.userInterfaceStyle == .dark ? .black : Self.lightChromeUIColor
+            }
+        }
+    }
+
+    public var chromeSwiftUIColor: Color {
+        Color(uiColor: chromeUIColor)
+    }
+
+    public func applyAppearance(to webView: WKWebView?) {
+        let style: UIUserInterfaceStyle = themeSel == "dark" ? .dark : (themeSel == "light" ? .light : .unspecified)
+        let bg = chromeUIColor
+        if let win = webView?.window {
+            win.overrideUserInterfaceStyle = style
+            win.backgroundColor = bg
+        }
+        webView?.overrideUserInterfaceStyle = style
+        webView?.backgroundColor = bg
+        webView?.scrollView.backgroundColor = bg
+        if #available(iOS 15.0, *) {
+            webView?.underPageBackgroundColor = bg
+        }
+    }
+
+    public func attach(webView: WKWebView) {
+        js.webView = webView
+        applyAppearance(to: webView)
+    }
 
     public func userContentController(_ userContentController: WKUserContentController,
                                       didReceive message: WKScriptMessage) {
@@ -89,6 +150,18 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
             if kind == "light" || kind == "typing_err" {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
+        case "taiyuTheme":
+            let rawSel = body["theme"] as? String ?? "system"
+            let sel = (rawSel == "light" || rawSel == "dark") ? rawSel : "system"
+            let dark = (body["dark"] as? NSNumber)?.boolValue ?? (sel == "dark")
+            if sel == "system" {
+                UserDefaults.standard.removeObject(forKey: Self.themeDefaultsKey)
+            } else {
+                UserDefaults.standard.set(sel, forKey: Self.themeDefaultsKey)
+            }
+            themeSel = sel
+            chromeDark = dark
+            applyAppearance(to: js.webView)
         case "taiyuPush":
             push.requestAndRegister(
                 authToken: body["token"] as? String,
