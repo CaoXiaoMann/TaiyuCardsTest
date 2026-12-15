@@ -189,6 +189,7 @@ private struct NativeGlassTabBar: View {
                         anchor: .center
                     )
                     .offset(x: lensX)
+                    .zIndex(0)
                     .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.76), value: isDragging)
 
                 HStack(spacing: gap) {
@@ -243,6 +244,7 @@ private struct NativeGlassTabBar: View {
                     }
                 }
                 .padding(pad)
+                .zIndex(1) // 图标文字永远在透镜之上，不被玻璃折射采样
             }
             .frame(height: 66)
             .background(capsuleBackground)
@@ -354,12 +356,27 @@ private struct NativeGlassTabBar: View {
             Capsule()
                 .fill(Color.primary.opacity(0.10))
                 .frame(width: width, height: height)
-        } else if #available(iOS 26.0, *) {
-            // iOS 26+（含 iOS 27）真原生 Liquid Glass 透镜：纯系统 .clear.interactive() 折射与放大，无手绘渐变描边
+        } else if #available(iOS 26.0, *), isDragging {
+            // Z82 三修：真 Liquid Glass 只在拖动时启用（拖动放大折射是需求）。
+            // 1.0.47 真机：外层玻璃去掉后未选中四格已清晰，唯独选中格仍竖向拉长——
+            // 静止时 .clear 透镜的强折射把正下方选中图标文字拉长，clear 是折射最强的一档。
+            // 静止改纯色胶囊零折射（见下分支），点击滑块+回弹动画不变。
+            // frame 放在 glassEffect 之前，玻璃形状尺寸与透镜一致，不吃容器提议尺寸。
             Capsule()
                 .fill(.clear)
+                .frame(width: width, height: height)
                 .glassEffect(.clear.interactive(), in: Capsule())
                 .glassEffectID("tabLens", in: tabGlassNS)
+        } else if #available(iOS 26.0, *) {
+            // 静止选中胶囊：纯色面+细描边，零折射，选中图标文字保持清晰不变形
+            Capsule()
+                .fill(isDark ? Color.white.opacity(0.16) : Color.white.opacity(0.96))
+                .overlay(
+                    Capsule().strokeBorder(
+                        isDark ? Color.white.opacity(0.20) : Color.black.opacity(0.05),
+                        lineWidth: 0.75)
+                )
+                .shadow(color: Color.black.opacity(isDark ? 0.30 : 0.08), radius: 5, x: 0, y: 2)
                 .frame(width: width, height: height)
         } else {
             let restingFill = isDark ? Color.white.opacity(0.14) : Color.white.opacity(0.86)
