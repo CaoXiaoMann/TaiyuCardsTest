@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 /// WKWebView 容器：加载优先级 热更新目录 index.html → 包内 index.html → 诚实占位页。
-/// 左滑返回（allowsBackForwardNavigationGestures）、深浅色跟随系统（网页 CSS 媒体查询）、
+/// 左滑返回（allowsBackForwardNavigationGestures）、深浅色跟随网页手动或系统外观、
 /// 安全区由 SwiftUI 容器处理，底部不 ignoresSafeArea 以免最后一张卡被遮（旧骨架忽略底部已改）。
 public struct WebViewContainer: UIViewRepresentable {
     @ObservedObject var bridge: NativeBridge
@@ -29,7 +29,9 @@ public struct WebViewContainer: UIViewRepresentable {
         return webView
     }
 
-    public func updateUIView(_ uiView: WKWebView, context: Context) {}
+    public func updateUIView(_ uiView: WKWebView, context: Context) {
+        bridge.applyAppearance(to: uiView)
+    }
 
     public static func dismantleUIView(_ uiView: WKWebView, coordinator: ()) {
         for name in NativeBridge.handlerNames {
