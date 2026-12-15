@@ -8,8 +8,8 @@ public enum TaiyuTestEnvConfig {
     public static let apiBase = "https://taiyu-cards.pages.dev"
     public static let offlineManifestUrl = "https://taiyu-cards.pages.dev/app-content/manifest.json"
     public static let isSandbox = false
-    /// 包内正式内容版本（Z58，与网页正式版一致）；manifest 同版时不重复下载。
-    public static let bundledContentVersion = "20261215-58"
+    /// 包内正式内容版本（Z59，与网页正式版一致）；manifest 同版时不重复下载。
+    public static let bundledContentVersion = "20261215-59"
 
     /// 壳自身版本，manifest 的 minShellVersion 与它比较；低于要求回报 shellTooOld。
     public static var shellVersion: String {
@@ -36,7 +36,7 @@ public enum TaiyuTestEnvConfig {
     }
 
     /// 已下载热更新目录。只认比包内版更新的下载版：
-    /// 旧包升级后 current.txt 若还指向旧下载版（如 Z49），不能盖住新包内 Z58，
+    /// 旧包升级后 current.txt 若还指向旧下载版（如 Z49），不能盖住新包内 Z59，
     /// 直接清指针回落包内版（2026-12-15 App 功能比网页少根因修复）。
     public static var currentContentDir: URL? {
         let pointer = contentRoot.appendingPathComponent("current.txt")
