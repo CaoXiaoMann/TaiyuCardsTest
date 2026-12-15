@@ -176,7 +176,7 @@ private struct NativeGlassTabBar: View {
             ZStack(alignment: .leading) {
                 // 选中滑块 / 原生 iOS 26+ Liquid Glass 透明液态透镜（拖动时放大+折射，松手弹簧回落）
                 lensView(width: slotW, height: 54)
-                    .scaleEffect(x: isDragging ? 1.12 : 1.0, y: isDragging ? 1.18 : 1.0, anchor: .center)
+                    /* 放大交给原生 Liquid Glass interactive，不手绘 scale */
                     .offset(x: lensX)
                     .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.76), value: isDragging)
 
@@ -300,47 +300,21 @@ private struct NativeGlassTabBar: View {
     private func lensView(width: CGFloat, height: CGFloat) -> some View {
         if reduceTransparency {
             Capsule()
-                .fill(blueTint.opacity(0.22))
+                .fill(isDark ? Color.white.opacity(0.14) : Color.white.opacity(0.72))
                 .frame(width: width, height: height)
         } else if #available(iOS 26.0, *) {
             // iOS 26+（含 iOS 27）系统级 Liquid Glass 透明透镜：在 GlassEffectContainer 内启用 .clear.tint(...).interactive()
             Capsule()
                 .fill(.clear)
-                .glassEffect(.clear.tint(blueTint.opacity(isDragging ? 0.22 : 0.12)).interactive(), in: Capsule())
+                .glassEffect(.clear.interactive(), in: Capsule())
                 .glassEffectID("tabLens", in: tabGlassNS)
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(isDragging ? 0.78 : 0.45),
-                                    blueTint.opacity(isDragging ? 0.35 : 0.15),
-                                    Color.white.opacity(isDragging ? 0.48 : 0.22)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: isDragging ? 1.25 : 0.8
-                        )
-                )
                 .frame(width: width, height: height)
         } else {
-            let restingFill = blueTint.opacity(isDark ? 0.16 : 0.14)
-            let draggingFill = blueTint.opacity(isDark ? 0.08 : 0.06)
+            let restingFill = isDark ? Color.white.opacity(0.14) : Color.white.opacity(0.72)
+            let draggingFill = isDark ? Color.white.opacity(0.08) : Color.white.opacity(0.45)
             Capsule()
                 .fill(isDragging ? draggingFill : restingFill)
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(isDragging ? 0.85 : 0.60), blueTint.opacity(0.35)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: isDragging ? 1.2 : 0.8
-                        )
-                )
-                .shadow(color: blueTint.opacity(isDragging ? 0.28 : 0.0), radius: isDragging ? 10 : 0, x: 0, y: isDragging ? 4 : 0)
+                .shadow(color: Color.black.opacity(isDragging ? 0.18 : 0.0), radius: isDragging ? 10 : 0, x: 0, y: isDragging ? 4 : 0)
                 .frame(width: width, height: height)
         }
     }
@@ -349,16 +323,16 @@ private struct NativeGlassTabBar: View {
     private var capsuleBackground: some View {
         if reduceTransparency {
             Capsule()
-                .fill(isDark ? Color(red: 12/255, green: 28/255, blue: 54/255) : Color(red: 226/255, green: 238/255, blue: 255/255))
-                .overlay(Capsule().strokeBorder(blueTint.opacity(0.35), lineWidth: 0.75))
+                .fill(isDark ? Color(red: 28/255, green: 28/255, blue: 30/255) : Color(red: 255/255, green: 253/255, blue: 248/255))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.75))
         } else if #available(iOS 26.0, *) {
             Capsule()
                 .fill(.clear)
-                .glassEffect(.regular.tint(blueTint.opacity(isDark ? 0.28 : 0.18)).interactive(), in: Capsule())
+                .glassEffect(.regular.interactive(), in: Capsule())
         } else {
             Capsule()
                 .fill(.ultraThinMaterial)
-                .overlay(Capsule().fill(blueTint.opacity(isDark ? 0.20 : 0.12)))
+                .overlay(Capsule().fill(isDark ? Color.black.opacity(0.20) : Color.white.opacity(0.12)))
                 .overlay(
                     Capsule()
                         .strokeBorder(Color.white.opacity(isDark ? 0.22 : 0.78), lineWidth: 0.75)
