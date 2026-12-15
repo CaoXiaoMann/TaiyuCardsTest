@@ -444,7 +444,7 @@
             if (!noFin && (nxt === null || (!VOWEL_ZONE.has(nxt) && !TONE_MARKS.has(nxt)))) finals.push([word[q], q + 1, false]);
             else if (!noFin && nxt === KARAN) finals.push([word[q], q + 1, false]);
             /* 巴利/梵语尾音静音 ิ/ุ（ชาติ/เหตุ/ภูมิ/ประวัติ/อนุมัติ）仅限非裸音节、不含 ะ、且尾音为 ต/ท/ม/ธ（防止 มติ/สติ/อนุ/พระวิ/เมลิ/เมรุ 误吞 ิ/ุ） */
-            var canSilentIU = (pre !== null || signsStr !== "") && signsStr.indexOf("ะ") < 0 && signsStr !== "ิ"; /* 排除 ถิ+ติ(สถิติ) / นิ+ติ(นิติ) 误吞 ิ */
+            var canSilentIU = (pre !== null || signsStr !== "") && signsStr.indexOf("ะ") < 0 && signsStr !== "ิ"; /* 排除 ถิ+ติ(สถิติ) / นิ+ติ(นิติ) 误吞 ิ。注：长元音词中静音 ิ 是真规则（เหตุการณ์/ภูมิใจ/เกียรติ/ธรรมชาติ），不得限制；แพลทิ/ลูมิ 型合并靠无罗马音两核音罚区分（2026-12-15 专业词审查实测） */
             if (!noFin && canSilentIU && q + 1 < n && ("ตทม".indexOf(word[q]) >= 0 || (word[q] === "ธ" && q + 2 >= n)) && "ิุ".indexOf(word[q + 1]) >= 0) finals.push([word[q], q + 2, false]);
             if (q + 1 < n && CONSONANTS.has(word[q]) && CONSONANTS.has(word[q + 1]) && "ฃฅฉผฝหฮ".indexOf(word[q + 1]) < 0) finals.push([word[q + 1], q + 2, true]);
             if (q + 2 < n && CONSONANTS.has(word[q]) && word[q + 1] === KARAN && CONSONANTS.has(word[q + 2]) && "ฃฅฉผฝหฮ".indexOf(word[q + 2]) < 0) finals.push([word[q + 2], q + 3, true]);
@@ -460,7 +460,7 @@
                带尾时脱落，无尾的 อว 序列实为 อะ+ว◌ 拆读（อวกาศ / อวสาน，复合块
                探针）。后接前元音时 ว 无处可去、只能是本音节核音（ชวเลข 的 ชว
                后接 เลข 的 เ），保留；词尾开音节（end === n）保留 */
-            if (initStr.length === 2 && initStr[0] === "ห" && H_NAM_SECOND.has(initStr[1]) && (pre === "เ" || pre === "โ") && signsStr === "" && final === null) return; /* เหว/โหน/โหม/โหย 属 ห 声母+响音尾，非 ห นำ 开音节 */
+            if (initStr.length === 2 && initStr[0] === "ห" && H_NAM_SECOND.has(initStr[1]) && (pre === "เ" || pre === "โ") && signsStr === "" && tone === null && final === null) return; /* เหว/โหน/โหม/โหย 无调属 ห 声母+响音尾，非 ห นำ 开音节；带声调符（เหล่/โหล่）声调符落在响音上，只能是 ห นำ 开音节，不得误杀（2026-12-15 外部词自查） */
             if (pre === null && signsStr === "ั" && final === null) return; /* 裸 -ั 无尾音不合法（防 บัตร 拆成 บั+ตร） */
             if (signsStr === "ว" && final === null && end < n && CONSONANTS.has(word[end])) return;
             /* signs=วา + 无尾：不生成——วา 核音无尾时实为 C+อะ / ว+า 拆读
@@ -648,7 +648,8 @@
             /* 共享尾音接真丛（มาตรการ มาต-ตระ、ศัตรู ศัต-ตรู 型）：尾音字母
                同时作真丛声母首字母，下一音节可带写出元音，不限裸轻音节 */
             var clusterRecut = rest.length && rest[0].initial && rest[0].initial.length === 2 &&
-              rest[0].initial[0] === fin && TRUE_CLUSTERS.has(rest[0].initial) && rest[0].final === null &&
+              rest[0].initial[0] === fin && TRUE_CLUSTERS.has(rest[0].initial) && !rest[0].tone_mark &&
+              (!rest[0].final || (rest[0].initial[1] === "ร" && STOP_FINAL_CLASS[rest[0].final] && /[ิุ]/.test(word.slice(rest[0].start, rest[0].end)))) && /* 共享丛带尾只认 ร 丛+短元音+塞音尾（กรดซิตริก 的 ซิต-ตริก）；กิโลกรัม/พลาสติก 型不共享。带声调符的丛（โลกร้อน 误切 โลก-กร้-อน）不是共享丛，2026-12-15 专业词审查 */
               !(rest[0].bare && rest.length === 1) &&
               !cand.bare && !cand.via_silent_mid && !cand.tone_mark &&
               word[pos] !== "ไ" && word[pos] !== "ใ" && word[pos] !== "แ" &&
@@ -656,7 +657,7 @@
               !(word.slice(pos, cand.end).indexOf("อ") >= 0 && word.slice(rest[0].start, rest[0].end).indexOf("ะ") >= 0) &&
               rest[0].initial[1] !== "ว" &&
               !(rest[0].initial === "ทร" && trSRead(word, rest[0]));
-            if (!rest.length || (rest[0].initial !== fin && !clusterRecut) || rest[0].final !== null) continue;
+            if (!rest.length || (rest[0].initial !== fin && !clusterRecut) || (rest[0].final !== null && !clusterRecut)) continue;
             if (cand.silent_r && word[cand.end] === "ร") continue; /* รร 型（ธรรมดา）静音重切会把 รร 拆成伪音节，不开放 */
             if (SONORANT_FINALS.has(fin)) { if (!rest[0].bare && !cand.rr_final && !clusterRecut) continue; }
             /* 清尾共享（2026-12-09 收官轮放宽）：D4 原只认 ฤ 核音节（带写出元音的
@@ -861,7 +862,7 @@
           if (inf.implicit_or) {
             var prevOr = sj > 0 ? p0[sj - 1] : null;
             if (inf.initial === "ว" && prevOr && prevOr.bare && !prevOr.final) sc -= 4;
-            else if (inf.end === word.length && "ตช".indexOf(inf.initial) >= 0) sc -= 6; /* 词末 ตร/ชร（บัตร/บุตร/มิตร/เพชร/เมตร）多为静音 ร */
+            else if (inf.end === word.length && sj > 0 && "ตชท".indexOf(inf.initial) >= 0) sc -= 14; /* 词末 ตร/ชร/ทร（บัตร/บุตร/มิตร/เพชร/เมตร/สมุทร 的 มุ-ทร）多为静音 ร 或尾音，不是 ออน 音节 */
             else sc += (word.slice(inf.start, inf.end) === "คร" && sj > 0 && word[p0[sj - 1].start] === "น") ? 16 : 6;
           }
           if (!inf.implicit_or && inf.bare && inf.final === "ร" && inf.end === word.length && "ตช".indexOf(inf.initial) >= 0) sc -= 6; /* 词末裸 ตร/ชร（เมตร）同降权 */
@@ -918,6 +919,22 @@
                (inf.initial === "ร" && p0[sj - 1].initial === "อ" && p0[sj + 1].initial[0] === "บ"))) sc += 9;
           /* 静音尾吞字轻罚（อารมณ์ 误作 aan 型）；การันต์ 本身是正字法常态 */
           if (inf.silent_tail) sc -= 2;
+          /* 专业词切分（2026-12-15）：词中裸单声母+尾音（คา-บส-มุ、หิ-นช-นวน 型跨音节贪婪吞并）重罚——
+             真闭音节词中多带写出元音（คาบ/หิน），裸 C+尾只在词尾（ดก 型）或丛声母（กรด）成立 */
+          if (inf.bare && inf.final && "สชซศษ".indexOf(inf.final) >= 0 && inf.initial && inf.initial.length === 1 && inf.initial !== "อ" && !TRUE_CLUSTERS.has(inf.initial + inf.final) /* อ 声母裸闭音节合法（อบรม/อดทน） */ && sj < p0.length - 1 && !inf.rr_final && !inf.implicit_or) sc -= 10; /* 只罚擦音尾裸闭音节（บส/นช 型吞并）；裸+塞音/浊尾是隐含 โอะ 闭音节常态（กก/ตก/รถ/คน/ดง），不罚（全库抽样实测） */
+          /* 词中裸丛无尾（กร-ดอ、โลก-กร้-อน 型）重罚：真丛音节带写出元音（กระ/ตระ/ร้อน 的 รอ） */
+          if (inf.bare && !inf.final && inf.initial && inf.initial.length === 2 && TRUE_CLUSTERS.has(inf.initial) && sj > 0 && (sj === p0.length - 1 || inf.tone_mark)) sc -= 8; /* 词末裸丛（มุ-ทร 型）或带调裸丛（กร้ 型）；词中 ตระ/กระ 型裸丛是隐含 อะ 合法音节，不罚 */
+          if (inf.bare && inf.final && inf.initial && inf.initial.length === 1 && TRUE_CLUSTERS.has(inf.initial + inf.final) && sj > 0) sc -= 8; /* 裸丛字面拆成声母+尾音的伪音节（มุ-ทร 的 ท+ร、บั-ตร 型） */
+          /* 一音节两核音重罚（โบรอน โ+อ、แพลทิ แ+ิ、ลูมิ ู+ิ、ลิฟอร์ ิ+อ 型合并吞并）：
+             เ-ีย/เ-ือ/เ-ิ/เ-า 是单核双元音，不计第二核 */
+          var slNuc = word.slice(inf.start, inf.end).replace(/[ตทมธ][ิุ]$/, ""); /* 静音 ิ/ุ（ชาติ/เหตุ/ธาตุ 型）不算第二核；แพลทิ/ลูมิ 型靠覆写表 */
+          var nuc = (PRE_VOWELS.has(slNuc[0]) ? 1 : 0) + (slNuc.match(/[ิีึืุูา]/g) || []).length;
+          if (slNuc[0] === "เ" && /[ีืิาอ]/.test(slNuc)) nuc -= 1; /* เ-ีย/เ-ือ/เ-ิ/เ-า/เ-อ(เออ เจอร์/เทอร์ 型) 均单核 */
+          if (slNuc.indexOf("อ") > 0 && !(inf.final === "อ" && slNuc.endsWith("อ")) && slNuc.indexOf("ื") < 0 && !(slNuc[0] === "เ" && /[ืี]/.test(slNuc))) nuc += 1; /* -ือ/เ-ือ/เ-ีย 的 อ 是双元音尾段（มือ/เกลือ/เนื้อ），不算第二核 */
+          if (nuc >= 2) sc -= 10;
+          /* 词中丛+ออ+声调符+浊尾（โล-กร้อน 型把前音节尾音 ก 吞作丛首）降权：
+             真丛此型多居词首（กล้อง），词中多为复合词边界（โลก-ร้อน） */
+          if (sj > 0 && inf.initial && inf.initial.length === 2 && TRUE_CLUSTERS.has(inf.initial) && inf.tone_mark && inf.final && SONORANT_FINALS.has(inf.final) && slNuc.indexOf("อ") > 0 && word[p0[sj - 1].start] === "โ" && !p0[sj - 1].final) sc -= 6; /* 只罚 โล-กร้อน 型，前音节 โ 开音节；พร้อม/กล้อง 型真丛不罚 */
           /* 辅音+ฤ 核音节（วิกฤตการณ์ กฤต、กัลปพฤกษ์ พฤกษ์ 型）优先于 ฤ 自成节 */
           if (inf.nucleus_rue && inf.initial && inf.initial.length === 1) sc += 10;
           /* แฮป 型借词短读：ฮ+แ+塞音尾短死变体优先 */
@@ -953,7 +970,7 @@
           else if (rc.start < rp.end && !(rc.initial && rc.initial.length === 2 &&
               rc.initial[0] === rp.final && TRUE_CLUSTERS.has(rc.initial))) sc -= 6;
           if (rc.start < rp.end && rp.final && rc.initial && rc.initial.length === 2 &&
-              rc.initial[0] === rp.final && TRUE_CLUSTERS.has(rc.initial) &&
+              rc.initial[0] === rp.final && TRUE_CLUSTERS.has(rc.initial) && !rc.tone_mark &&
               !rp.bare && !rp.via_silent_mid && !rp.tone_mark &&
               word[rp.start] !== "ไ" && word[rp.start] !== "ใ" && word[rp.start] !== "แ" &&
               !/[ีึืุูำ]/.test(word.slice(rp.start, rp.end)) &&
@@ -980,7 +997,16 @@
           var pvRecutA = pvCls === "A" && lj >= 2 && pv.start < p0[lj - 2].end;
           if (!cu.final && !cu.bare && !(pvCls === "A" && word.charAt(cu.end - 1) === "ะ") && !(pvRecutA && cu.initial === "น")) continue;
           if (cu.bare && pv.bare) continue; /* 插入音节序列（อุตรดิตถ์ ตะ-ระ）按本类读，不借领读类 */
-          if (pvCls === "A" || !cu.live || cu.tone_mark) sc += 6;
+          /* 领读分分档（2026-12-15 专业词）：高类领字 9（สมุทร 的 ส 领 มุด）；อ 领字且前音节带尾 9（กรด-อะ-นิน）；
+             中类领字按原口径 6（ตลาด 型）；中类+被领活音节无符不给（มากมาย 的 ก 伪领 มาย 型） */
+          var ledBonus = 0;
+          if (pvCls === "A") ledBonus = cu.final ? 9 : 6; /* 被领开音节（ขอโท-ษ-นะ 型）不给 9 分 */
+          else if (pv.initial === "อ" && lj >= 2 && p0[lj - 2].final) ledBonus = 9;
+          else if (!cu.live || cu.tone_mark) ledBonus = 6;
+          if (pvCls === "B" && cu.tone_mark === "้") ledBonus = 0; /* โล-ก-ร้อน 型伪领读 */
+          if (cu.initial === "ร" && "ตดบปก".indexOf(pv.initial) >= 0) ledBonus = 0; /* ส-ต-รอนเชียม 型真丛拆分 */
+          if (TRUE_CLUSTERS.has(pv.initial + cu.initial) || pv.initial + cu.initial === "อย") ledBonus = 0; /* กวี 型丛声母、อย่าง 的 อย 不是领读 */
+          sc += ledBonus;
         }
         /* D1 附带（§60 标注的 หร- 4 错同源）：ห นำ 单音节候选加分；ห 的 or_split 候选
            在 หร- 结构下倒罚——หรา/หรู/หราด 无罗马音时「ห+ออ、ร 起下音节」原本压过 ห นำ */
@@ -1019,7 +1045,7 @@
         if (consonantClass(lcu.initial) !== "C") continue;
         if (!lcu.final && lcu.bare && lpv.bare) continue;
         if (!lcu.final && lcu.live && !lcu.tone_mark) continue;
-        if (lpvCls === "A" || !lcu.live || lcu.tone_mark) lcu.cls = lpvCls;
+        if ((lpvCls === "A" || !lcu.live || lcu.tone_mark || lcu.final) && !(lpvCls === "B" && lcu.tone_mark === "้")) lcu.cls = lpvCls;
       }
     }
     return { parse: bestParse, toneMatches: 0, onsetMatches: 0, noRoman: true };
@@ -1887,6 +1913,47 @@
         "ปริญญา": [
           ["ปริญ", "bprìn", "中辅音 ปร（拼写 ปริ，实际连读）", "/pr/", "短元音 อิ", "/i/", "浊尾 ญ", "/n/", "发第 2 声 · 低调"],
           ["ญา", "yaa", "低辅音 ญ", "/y/", "长元音 อา", "/aa/", "无尾", "", "发第 1 声 · 平调"]
+        ],
+        /* 外来科技术语覆写（2026-12-15 专业词审查方案第 4 项）：ล/ส 作外来词尾音、
+           เ-ิล 特殊定调、短 ออ+ส 等无字形判据者走覆写表，不硬改通用规则 */
+        "โฮลเมียม": [
+          ["โฮล", "hool", "低辅音 ฮ", "/h/", "长元音 โอ", "/oo/", "浊尾 ล", "/n/", "发第 1 声 · 平调"],
+          ["เมียม", "miam", "低辅音 ม", "/m/", "长元音 เอีย", "/ia/", "浊尾 ม", "/m/", "发第 1 声 · 平调"]
+        ],
+        "มอสโกเวียม": [
+          ["มอส", "mɔ́ɔt", "低辅音 ม", "/m/", "短元音 เอาะ", "/ɔ/", "清尾 ส", "/t/", "发第 4 声 · 高调"],
+          ["โก", "koo", "中辅音 ก", "/k/", "长元音 โอ", "/oo/", "无尾", "", "发第 1 声 · 平调"],
+          ["เวียม", "wiam", "低辅音 ว", "/w/", "长元音 เอีย", "/ia/", "浊尾 ม", "/m/", "发第 1 声 · 平调"]
+        ],
+        "การรีไซเคิล": [
+          ["การ", "kaan", "中辅音 ก", "/k/", "长元音 อา", "/aa/", "浊尾 ร", "/n/", "发第 1 声 · 平调"],
+          ["รี", "rii", "低辅音 ร", "/r/", "长元音 อี", "/ii/", "无尾", "", "发第 1 声 · 平调"],
+          ["ไซ", "say", "低辅音 ซ", "/s/", "短元音 ไอ", "/ai/", "无尾", "", "发第 1 声 · 平调"],
+          ["เคิล", "khə̂ən", "低辅音 ค", "/kh/", "长元音 เออ", "/əə/", "浊尾 ล", "/n/", "发第 3 声 · 降调"]
+        ],
+        "แพลทินัม": [
+          ["แพล", "phlɛɛ", "低辅音 พล", "/phl/", "长元音 แอ", "/ɛɛ/", "无尾", "", "发第 1 声 · 平调"],
+          ["ทิ", "thí", "低辅音 ท", "/th/", "短元音 อิ", "/i/", "无尾", "", "发第 4 声 · 高调"],
+          ["นัม", "nam", "低辅音 น", "/n/", "短元音 อั", "/a/", "浊尾 ม", "/m/", "发第 1 声 · 平调"]
+        ],
+        "อะลูมิเนียม": [
+          ["อะ", "à", "中辅音 อ", "", "短元音 อะ", "/a/", "无尾", "", "发第 2 声 · 低调"],
+          ["ลู", "luu", "低辅音 ล", "/l/", "长元音 อู", "/uu/", "无尾", "", "发第 1 声 · 平调"],
+          ["มิ", "mí", "低辅音 ม", "/m/", "短元音 อิ", "/i/", "无尾", "", "发第 4 声 · 高调"],
+          ["เนียม", "niam", "低辅音 น", "/n/", "长元音 เอีย", "/ia/", "浊尾 ม", "/m/", "发第 1 声 · 平调"]
+        ],
+        "หินชนวน": [
+          ["หิน", "hǐn", "高辅音 ห", "/h/", "短元音 อิ", "/i/", "浊尾 น", "/n/", "发第 5 声 · 升调"],
+          ["ช", "chá", "低辅音 ช", "/ch/", "短元音 อะ", "/a/", "无尾", "", "发第 4 声 · 高调"],
+          ["นวน", "nuan", "低辅音 น", "/n/", "长元音 อัว", "/ua/", "浊尾 น", "/n/", "发第 1 声 · 平调"]
+        ],
+        "โบรอน": [
+          ["โบ", "boo", "中辅音 บ", "/b/", "长元音 โอ", "/oo/", "无尾", "", "发第 1 声 · 平调"],
+          ["รอน", "rɔɔn", "低辅音 ร", "/r/", "长元音 ออ", "/ɔɔ/", "浊尾 น", "/n/", "发第 1 声 · 平调"]
+        ],
+        "ปรอท": [
+          ["ป", "bpà", "中辅音 ป", "/p/", "短元音 อะ", "/a/", "无尾", "", "发第 2 声 · 低调"],
+          ["รอท", "rɔ̀ɔt", "中辅音 ร（ป 领读）", "/r/", "长元音 ออ", "/ɔɔ/", "清尾 ท", "/t/", "发第 2 声 · 低调"]
         ],
         "เจตคติ": [
           ["เจ", "jèet", "中辅音 จ", "/tɕ/", "长元音 เอ", "/ee/", "清尾 ต", "/t/", "发第 2 声 · 低调"],
