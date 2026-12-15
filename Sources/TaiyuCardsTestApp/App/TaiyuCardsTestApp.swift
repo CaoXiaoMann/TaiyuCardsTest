@@ -113,10 +113,13 @@ private struct NativeGlassTabBar: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Namespace private var tabGlassNS
     @State private var isDragging = false
     @State private var dragIndex: CGFloat = 0
     @State private var lastHapticIndex: Int = -1
     @State private var suppressTapUntil: Date = .distantPast
+    @State private var dragRelative = false // 抓当前格拖动保留抓取偏移，不跳到手指中心
+    @State private var popIndex: Int = -1 // 点击图标回弹（对齐网页 tabIconPop）
 
     private struct TabSpec: Identifiable {
         let id: String
@@ -150,6 +153,17 @@ private struct NativeGlassTabBar: View {
         min(max(Int(round(displayProgress)), 0), items.count - 1)
     }
 
+    @ViewBuilder
+    private func withGlassContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 26.0, *), !reduceTransparency {
+            GlassEffectContainer(spacing: 8) {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             let barW = max(geo.size.width, 1)
@@ -158,10 +172,13 @@ private struct NativeGlassTabBar: View {
             let slotW = max((barW - pad * 2 - gap * CGFloat(items.count - 1)) / CGFloat(items.count), 1)
             let lensX = pad + displayProgress * (slotW + gap)
 
+            withGlassContainer {
             ZStack(alignment: .leading) {
-                // 选中滑块 / 玻璃透镜
+                // 选中滑块 / 原生 iOS 26+ Liquid Glass 透明液态透镜（拖动时放大+折射，松手弹簧回落）
                 lensView(width: slotW, height: 54)
+                    .scaleEffect(x: isDragging ? 1.12 : 1.0, y: isDragging ? 1.18 : 1.0, anchor: .center)
                     .offset(x: lensX)
+                    .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.76), value: isDragging)
 
                 HStack(spacing: gap) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
@@ -171,19 +188,33 @@ private struct NativeGlassTabBar: View {
                             if idx != activeIndex {
                                 bridge.triggerSelectionHaptic()
                             }
-                            bridge.selectTabFromNative(item.id)
+                            popIndex = idx
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
+                                bridge.selectTabFromNative(item.id)
+                            }
                         } label: {
                             ZStack(alignment: .topTrailing) {
                                 VStack(spacing: 2) {
                                     Image(systemName: item.systemImage)
                                         .font(.system(size: 17, weight: selected ? .semibold : .medium))
+                                        .scaleEffect(popIndex == idx && selected ? 1.15 : 1.0)
+                                        .offset(y: popIndex == idx && selected ? -1.5 : 0)
+                                        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.55), value: popIndex)
+                                        .onChange(of: popIndex) { v in
+                                            if v == idx {
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                                                    if popIndex == idx { popIndex = -1 }
+                                                }
+                                            }
+                                        }
                                     Text(item.title)
                                         .font(.system(size: 11, weight: .bold))
                                         .lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 54)
-                                .foregroundStyle(selected ? (isDark ? Color.white : Color(red: 27/255, green: 27/255, blue: 29/255))
-                                                          : (isDark ? Color.white.opacity(0.60) : Color(red: 120/255, green: 113/255, blue: 108/255)))
+                                .foregroundStyle(selected
+                                    ? (isDark ? Color(red: 10/255, green: 132/255, blue: 1.0) : Color(red: 0/255, green: 122/255, blue: 1.0))
+                                    : (isDark ? Color.white.opacity(0.72) : Color(red: 60/255, green: 60/255, blue: 67/255).opacity(0.78)))
 
                                 if item.id == "book" && bridge.bookBadgeCount > 0 {
                                     Text("\(bridge.bookBadgeCount)")
@@ -206,19 +237,24 @@ private struct NativeGlassTabBar: View {
             .frame(height: 66)
             .background(capsuleBackground)
             .contentShape(Capsule())
-            .gesture(
-                DragGesture(minimumDistance: 8, coordinateSpace: .local)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6, coordinateSpace: .local)
                     .onChanged { value in
                         let dx = value.translation.width
                         let dy = value.translation.height
                         if !isDragging {
                             // 纵向起手不劫持；横向意图明确才进入 Tab 拖动
-                            guard abs(dx) > abs(dy) && abs(dx) >= 8 else { return }
+                            guard abs(dx) > abs(dy) && abs(dx) >= 6 else { return } // 合入补：与 simultaneousGesture minimumDistance 6 对齐，原 8 使 6 不生效
                             isDragging = true
+                            // 合入补：用起手点判抓当前格，不用已移动后的 location，抓边缘外拖不误判成绝对跟手跳位
+                            let fingerProgress = (value.startLocation.x - pad - slotW / 2) / max(slotW + gap, 1)
+                            dragRelative = abs(fingerProgress - CGFloat(activeIndex)) <= 0.5
                             lastHapticIndex = activeIndex
                             bridge.prepareSelectionHaptic()
                         }
-                        let raw = (value.location.x - pad - slotW / 2) / max(slotW + gap, 1)
+                        let raw = dragRelative
+                            ? CGFloat(activeIndex) + dx / max(slotW + gap, 1)
+                            : (value.location.x - pad - slotW / 2) / max(slotW + gap, 1)
                         let clamped = min(max(raw, 0), CGFloat(items.count - 1))
                         dragIndex = clamped
                         let hover = min(max(Int(round(clamped)), 0), items.count - 1)
@@ -232,47 +268,79 @@ private struct NativeGlassTabBar: View {
                         let outOfBounds = abs(value.location.y - 33) > 90
                         let targetIdx = outOfBounds ? activeIndex : previewIndex
                         suppressTapUntil = Date().addingTimeInterval(0.35)
-                        let finish = {
-                            isDragging = false
-                            lastHapticIndex = -1
-                        }
-                        if reduceMotion {
-                            finish()
-                        } else {
-                            withAnimation(.spring(response: 0.30, dampingFraction: 0.82)) {
-                                finish()
-                            }
-                        }
+                        // 先切目标再结束拖动，同一弹簧落位，不先回弹旧格再滑新格
                         if targetIdx != activeIndex {
                             bridge.selectTabFromNative(items[targetIdx].id)
+                            popIndex = targetIdx
+                        }
+                        dragIndex = CGFloat(targetIdx)
+                        if reduceMotion {
+                            isDragging = false
+                            lastHapticIndex = -1
+                        } else {
+                            withAnimation(.spring(response: 0.30, dampingFraction: 0.82)) {
+                                isDragging = false
+                                lastHapticIndex = -1
+                            }
                         }
                     }
             )
             .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.84), value: activeIndex)
+            }
         }
         .frame(maxWidth: 460)
         .frame(height: 66)
+    }
+
+    private var blueTint: Color {
+        isDark ? Color(red: 10/255, green: 132/255, blue: 1.0) : Color(red: 0/255, green: 122/255, blue: 1.0)
     }
 
     @ViewBuilder
     private func lensView(width: CGFloat, height: CGFloat) -> some View {
         if reduceTransparency {
             Capsule()
-                .fill(isDark ? Color(white: 0.22) : Color.white)
+                .fill(blueTint.opacity(0.22))
                 .frame(width: width, height: height)
         } else if #available(iOS 26.0, *) {
-            // 透镜只做 tint 填充，不再叠第二层 glass（玻璃不能采样玻璃，胶囊本体已是 Liquid Glass）
+            // iOS 26+（含 iOS 27）系统级 Liquid Glass 透明透镜：在 GlassEffectContainer 内启用 .clear.tint(...).interactive()
             Capsule()
-                .fill(isDark ? Color.white.opacity(0.16) : Color.white.opacity(0.55))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(isDark ? 0.20 : 0.65), lineWidth: 0.75))
-                .frame(width: width, height: height)
-        } else {
-            Capsule()
-                .fill(isDark ? Color.white.opacity(0.18) : Color.white.opacity(0.86))
+                .fill(.clear)
+                .glassEffect(.clear.tint(blueTint.opacity(isDragging ? 0.22 : 0.12)).interactive(), in: Capsule())
+                .glassEffectID("tabLens", in: tabGlassNS)
                 .overlay(
                     Capsule()
-                        .strokeBorder(isDark ? Color.white.opacity(0.22) : Color.white.opacity(0.92), lineWidth: 0.75)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(isDragging ? 0.78 : 0.45),
+                                    blueTint.opacity(isDragging ? 0.35 : 0.15),
+                                    Color.white.opacity(isDragging ? 0.48 : 0.22)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: isDragging ? 1.25 : 0.8
+                        )
                 )
+                .frame(width: width, height: height)
+        } else {
+            let restingFill = blueTint.opacity(isDark ? 0.16 : 0.14)
+            let draggingFill = blueTint.opacity(isDark ? 0.08 : 0.06)
+            Capsule()
+                .fill(isDragging ? draggingFill : restingFill)
+                .overlay(
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(isDragging ? 0.85 : 0.60), blueTint.opacity(0.35)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: isDragging ? 1.2 : 0.8
+                        )
+                )
+                .shadow(color: blueTint.opacity(isDragging ? 0.28 : 0.0), radius: isDragging ? 10 : 0, x: 0, y: isDragging ? 4 : 0)
                 .frame(width: width, height: height)
         }
     }
@@ -281,18 +349,19 @@ private struct NativeGlassTabBar: View {
     private var capsuleBackground: some View {
         if reduceTransparency {
             Capsule()
-                .fill(isDark ? Color(red: 28/255, green: 28/255, blue: 30/255) : Color.white)
-                .overlay(Capsule().strokeBorder(isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.08), lineWidth: 0.75))
+                .fill(isDark ? Color(red: 12/255, green: 28/255, blue: 54/255) : Color(red: 226/255, green: 238/255, blue: 255/255))
+                .overlay(Capsule().strokeBorder(blueTint.opacity(0.35), lineWidth: 0.75))
         } else if #available(iOS 26.0, *) {
             Capsule()
                 .fill(.clear)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .glassEffect(.regular.tint(blueTint.opacity(isDark ? 0.28 : 0.18)).interactive(), in: Capsule())
         } else {
             Capsule()
                 .fill(.ultraThinMaterial)
+                .overlay(Capsule().fill(blueTint.opacity(isDark ? 0.20 : 0.12)))
                 .overlay(
                     Capsule()
-                        .strokeBorder(isDark ? Color.white.opacity(0.16) : Color.white.opacity(0.75), lineWidth: 0.75)
+                        .strokeBorder(Color.white.opacity(isDark ? 0.22 : 0.78), lineWidth: 0.75)
                 )
         }
     }
