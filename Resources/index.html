@@ -4810,6 +4810,18 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
     background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
+/* Z77 玻璃变形修复（2026-12-16 Cao 真机截图：Safari Tab 五格图标文字竖向拉长发白）：
+   根因是三层嵌套 backdrop-filter——.tabbar 本体残留 blur(14px)（§188 底色改透明时
+   没删 filter）、::after z-index:-1 的 blur(36px)、拖动透镜自己的 backdrop + scale。
+   Safari 合成嵌套玻璃时把按钮层当 backdrop 竖向采样拉长。修法只留一层玻璃：
+   本体去 filter、层叠改全正 z-index（::after 0 / 透镜 1 / 按钮 2）不用负 z、
+   透镜去 backdrop 与常驻 will-change（网页不手绘折射，放大只靠 scale + 高光，
+   真折射在 App 原生 Liquid Glass）。选中蓝字、拖动放大、深浅色口径不变。 */
+.tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate; }
+.tabbar::after { z-index: 0; }
+.tab-glider { z-index: 1; will-change: auto; }
+.tab-btn { z-index: 2; }
+.tabbar.is-dragging .tab-glider { -webkit-backdrop-filter: none; backdrop-filter: none; }
 </style>
 </head>
   <body class="view-start tp-top-collapsed">
@@ -10896,9 +10908,16 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       var audioSessionMode = "ambient";
       function configurePlaybackAudio(mode) {
         if (mode === "playback" || mode === "transient" || mode === "ambient") audioSessionMode = mode;
+        /* 浏览器灵动岛硬守卫（2026-12-16）：playback 是 iOS 注册 Now Playing/
+           灵动岛的会话，只许随身听连播中持有；普通发音/自动播/解锁一律降
+           transient。无参调用（解锁、waPlayUrl）保留旧模式时同样过守卫，
+           防上一轮 playback 残留被 pointerdown 静音帧重新激活。App 内
+           taiyu: 下方不设 type，原生会话不受影响。 */
+        var __sstActive = (typeof SST !== "undefined" && SST && SST.playing);
+        if (audioSessionMode === "playback" && !__sstActive) audioSessionMode = "transient";
         var __prevAs = (navigator.audioSession && navigator.audioSession.type) || "none";
         try {
-          if (location.protocol !== "taiyu:" && navigator.audioSession && navigator.audioSession.type !== audioSessionMode) {
+          if (location.protocol !== "taiyu:" && !window.__taiyuNativeApp && navigator.audioSession && navigator.audioSession.type !== audioSessionMode) {
             try {
               navigator.audioSession.type = audioSessionMode;
             } catch (err) {
@@ -10907,7 +10926,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           }
         } catch (e) {}
         try {
-          var isSstActive = (typeof SST !== "undefined" && SST && SST.playing);
+          var isSstActive = __sstActive;
           if (navigator.mediaSession && !(audioSessionMode === "playback" && isSstActive)) {
             navigator.mediaSession.metadata = null;
             navigator.mediaSession.playbackState = "none";
@@ -10968,6 +10987,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           waIdleTimer = null;
           if (!activeWaSource && waPending === 0 && audioCtx &&
               audioCtx.state === "running" && audioCtx.suspend) {
+            if (!(typeof SST !== "undefined" && SST && SST.playing)) configurePlaybackAudio("ambient");
             audioCtx.suspend().catch(function () {});
           }
         }, 1200);
@@ -11723,7 +11743,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         }
         function attempt(src) {
           if (stale()) return null;
-          configurePlaybackAudio("playback"); /* 点下一个/开始触发的自动播，静音下出声 */
+          configurePlaybackAudio("transient"); /* 点下一个/开始自动播：浏览器不注册灵动岛（App 内不设 type 不受影响） */
           setActivePlayBtn(autoBtn);
           return new Promise(function (resolve, reject) {
             waPlayUrl(src, 1, stale, null,
