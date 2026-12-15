@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WebKit
 
 /// 网页 → 原生消息分发。处理器名与网页已登记契约一致，新增 taiyuLiveActivity。
@@ -15,7 +16,7 @@ import WebKit
 public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     public static let handlerNames = [
         "taiyuAudio", "taiyuAudioDiag", "taiyuPurchase",
-        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity",
+        "taiyuUpdate", "taiyuPush", "taiyuLiveActivity", "taiyuHaptic",
     ]
 
     public let js = JSBridge()
@@ -62,7 +63,7 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
             js.call("__taiyuNativeAudioDiag", [
                 "ok": true, "source": "swift_shell",
                 "env": "production", "shellVersion": TaiyuTestEnvConfig.shellVersion,
-                "contentVersion": TaiyuTestEnvConfig.currentContentVersion ?? "包内版",
+                "contentVersion": TaiyuTestEnvConfig.effectiveContentVersion,
             ])
         case "taiyuPurchase":
             // 先把 Sendable 值取出来再进 Task，不把 [String: Any] 的 body 捕获进并发闭包。
@@ -76,7 +77,18 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
                 }
             }
         case "taiyuUpdate":
-            updater.checkAndDownload()
+            // 手动点「检查更新」force 不受节流；页面加载 status 走自动节流。
+            updater.checkAndDownload(force: (body["action"] as? String) == "check")
+        case "taiyuHaptic":
+            // 练字打错轻震：网页现行发字符串 "light"，旧版发 {type:"typing_err"}，
+            // 双协议都认（2026-12-15 补齐，Swift 壳此前根本没注册此处理器）。
+            let kind = (message.body as? String)
+                ?? (body["type"] as? String)
+                ?? (body["kind"] as? String)
+                ?? ""
+            if kind == "light" || kind == "typing_err" {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
         case "taiyuPush":
             push.requestAndRegister(
                 authToken: body["token"] as? String,
