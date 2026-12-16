@@ -664,12 +664,21 @@
      （声调命中数、声母命中数）打分取最优、同分取先到。
      无罗马音（中→泰查询）：逐个音节数枚举解析，用结构启发式打分选最优
      （重罚开音节裸轻音节与「静音中辅音」式吞字解析），只是在线词的兜底路径。 */
-  var PARSE_CAP = 100000; /* 2026-12-09 收官轮：6000 时长句（น้ำมาปลากินมดฯ 10 音节）
+  var PARSE_CAP = 100000;
+  /* Z105：无罗马音/长词 dfs 解析时间预算（4000ms）。旧实现只限候选数不限时间，
+     无罗马音长词（如 พระบรมมหาราชวัง）组合爆炸 >60s 不返回，浏览器主线程卡死；
+     超预算中止并让 syllabify 返回 null（computeBreakdown 返回 null，UI 走无成分兜底）。 */
+  var DFS_BUDGET = null; /* 2026-12-09 收官轮：6000 时长句（น้ำมาปลากินมดฯ 10 音节）
     的正确切分被枚举顺序剪掉、[กิ/นมด] 伪切分胜出；提到 100000 后正确切分入围。
     全库回归耗时约 2.5 倍（~60s/5382 词双路），单卡打开是单词调用、无感知 */
   function dfsParses(word, target) {
     var n = word.length, memo = {};
     function dfs(pos, count) {
+      if (DFS_BUDGET) {
+        if (DFS_BUDGET.aborted) return [];
+        DFS_BUDGET.steps++;
+        if ((Date.now() - DFS_BUDGET.t0) > 4000) { DFS_BUDGET.aborted = true; return []; }
+      }
       if (count === target) return pos === n ? [[]] : [];
       if (pos >= n) return [];
       var key = pos + "," + count;
@@ -777,13 +786,16 @@
   }
 
   function syllabify(word, romanSyllables, useLexicalToneHints) {
+    DFS_BUDGET = { t0: Date.now(), steps: 0, aborted: false };
     if (romanSyllables) {
       var romanTones = romanSyllables.map(romanTone);
       var romanOnsets = romanSyllables.map(romanOnset);
       var parses = dfsParses(word, romanSyllables.length);
-      if (!parses.length) return null;
+      if (DFS_BUDGET.aborted) { DFS_BUDGET = null; return null; }
+      if (!parses.length) { DFS_BUDGET = null; return null; }
       var best = null;
       for (var pi = 0; pi < parses.length; pi++) {
+        if ((pi & 31) === 0 && (Date.now() - DFS_BUDGET.t0) > 4000) { DFS_BUDGET.aborted = true; break; }
         var parse = parses[pi], tm = 0, om = 0, rf = 0, ff = 0, cf = 0, ff2 = 0;
         for (var si = 0; si < parse.length; si++) {
           var info = parse[si];
@@ -901,14 +913,19 @@
             (tm === best.tm && om === best.om && ff === best.ff && cf === best.cf && ff2 > best.ff2) ||
             (tm === best.tm && om === best.om && ff === best.ff && cf === best.cf && ff2 === best.ff2 && rf > best.rf)) best = { parse: parse, tm: tm, om: om, rf: rf, ff: ff, cf: cf, ff2: ff2 };
       }
+      if (DFS_BUDGET.aborted || !best) { DFS_BUDGET = null; return null; }
       attributeLedClasses(best.parse);
+      DFS_BUDGET = null;
       return { parse: best.parse, toneMatches: best.tm, onsetMatches: best.om, noRoman: false };
     }
     /* 无罗马音：结构启发式打分（越高越像真实读法） */
     var bestParse = null, bestScore = -Infinity;
     for (var k = 1; k <= word.length; k++) {
+      if (DFS_BUDGET.aborted || (Date.now() - DFS_BUDGET.t0) > 4000) { DFS_BUDGET = null; return null; }
       var ps = dfsParses(word, k);
+      if (DFS_BUDGET.aborted) { DFS_BUDGET = null; return null; }
       for (var qi = 0; qi < ps.length; qi++) {
+        if ((qi & 31) === 0 && (Date.now() - DFS_BUDGET.t0) > 4000) { DFS_BUDGET.aborted = true; break; }
         var p0 = ps[qi], sc = -0.5 * p0.length;
         for (var sj = 0; sj < p0.length; sj++) {
           var inf = p0[sj];
