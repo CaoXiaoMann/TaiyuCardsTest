@@ -1122,6 +1122,12 @@
              （นิ-ยม/หา-นะ），裸读重罚；อิสระ ระ 前音节无尾不罚 */
           if (pc.light_a && !pc.final && pj === p0.length - 1 && pp && (pp.final === "ย" || pp.final === "ว") &&
               pc.initial === "ม") sc -= 12; /* นะ 词末裸读正形（บาย-นะ）不罚，只罚 มะ 型 */ /* ร้อย-ละ 型 ละ 裸读正形不罚 */
+          /* 裸轻 มะ 前接长元音+塞音尾（ส-มาค-ม 型，2026-12-16 新闻检查）：
+             该塞音本应起下一音节作声母、ม 作其尾音（สะ-มา-คม），
+             把塞音收成前音节尾、ม 裸读 มะ 是伪切分，重罚；
+             ธรรมะ/สัจธรรมะ 前音节响音尾 ม 不罚，อมตะ ตะ 非 ม 不罚 */
+          if (pc.light_a && !pc.final && pc.initial === "ม" && pp && pp.vowel_long &&
+              pp.final && STOP_FINAL_CLASS[pp.final] && !pp.tone_mark) sc -= 12;
           /* 共享裸丛 ดร（มัด-ดระ 型）：ดร 本族词几乎不作真丛（ดรุณ ดะ-รุน），
              共享 ด 多为前音节尾音+ระ 拆读（ระมัด-ระวัง）；มาตร-ตระ 型 ตร 不罚 */
           if (pc.initial === "ดร" && pc.light_a && pp && pc.start < pp.end) sc -= 16;
@@ -1906,6 +1912,57 @@
        现路径已正确（子词/静音符），不另加拼接免误伤 */
     if (!roman && thai) {
       var cleanM = String(thai).trim().replace(/[\s-]/g, "");
+      /* สาธารณ- 巴利词素（2026-12-16 新闻检查，双源：皇家学会转引
+         สาธารณะ /สา-ทา-ระ-นะ/、Volubilis/ThaiFlip 一致）：ร 是 ระ 的声母、
+         ณ 是 นะ 的声母，不是 ธาร 尾音 /n/，更不是 รณ 闭音节 ron；
+         สาธารณะ/สาธารณชน/สาธารณสุข 同型。ณ 后接元音符时 ณ 归下一音节
+         （สาธารณูปโภค สา-ทา-ระ-ณูป-โภค），只拼 สา-ทา-ระ + 尾段现算 */
+      if (cleanM.indexOf("สาธารณ") === 0 && cleanM.length > 6) {
+        var satHead = [
+          ["สา", "sǎa", "高辅音 ส", "/s/", "长元音 อา", "/aa/", "无尾", "", "发第 5 声 · 升调"],
+          ["ธา", "thaa", "低辅音 ธ", "/th/", "长元音 อา", "/aa/", "无尾", "", "发第 1 声 · 平调"],
+          ["ร", "rá", "低辅音 ร", "/r/", "短元音 อะ", "/a/", "无尾", "", "发第 4 声 · 高调"]
+        ];
+        var satRest = cleanM.slice(6);
+        var satTailTxt = null;
+        if (satRest.charAt(0) === "ะ") {
+          satHead.push(["ณะ", "ná", "低辅音 ณ", "/n/", "短元音 อะ", "/a/", "无尾", "", "发第 4 声 · 高调"]);
+          satTailTxt = satRest.slice(1);
+        } else if ("ัิีึืุู็่้๊๋ำ".indexOf(satRest.charAt(0)) >= 0) {
+          satTailTxt = "ณ" + satRest;
+        } else {
+          satHead.push(["ณ", "ná", "低辅音 ณ", "/n/", "短元音 อะ", "/a/", "无尾", "", "发第 4 声 · 高调"]);
+          satTailTxt = satRest;
+        }
+        var satTail = satTailTxt ? analyzeWord(satTailTxt, null) : { b: [], warnings: [], toneMismatches: 0 };
+        if (satTail && satTail.b) return { b: fixDeadLabel(satHead.concat(satTail.b)),
+          warnings: satTail.warnings, toneMismatches: satTail.toneMismatches, noRoman: true };
+      }
+      /* 例外词典稳定词素进复合词（2026-12-16 新闻检查）：特殊读法只认整词时，
+         คอมพิวเตอร์ 拼进 ซูเปอร์คอมพิวเตอร์/ร้านคอมพิวเตอร์ 后 khom-phíw-tə̂ə
+         丢失变 khɔɔm-phiu-dtəə。机制：清单内词素在复合词中按例外罗马音分析，
+         前后段现算拼接；只收读音稳定的外来词素，เมตร 只认词尾（กิโลเมตร 型，
+         เมตรา 不触发）。边界后接元音符/声调符说明不是词素边界，不触发 */
+      var COMPOUND_EXC = ["คอมพิวเตอร์", "อินเทอร์เน็ต", "แอปเปิล", "คลินิก"];
+      for (var cei = 0; cei < COMPOUND_EXC.length; cei++) {
+        var cem = COMPOUND_EXC[cei], cePos = cleanM.indexOf(cem);
+        if (cePos < 0 || cleanM === cem) continue;
+        var ceTailTxt = cleanM.slice(cePos + cem.length);
+        if (ceTailTxt && "ะัิีึืุู็่้๊๋ำ".indexOf(ceTailTxt.charAt(0)) >= 0) continue;
+        var ceHeadTxt = cleanM.slice(0, cePos);
+        var ceHead = ceHeadTxt ? analyzeWord(ceHeadTxt, null) : { b: [], warnings: [], toneMismatches: 0 };
+        var ceMid = analyzeWord(cem, EXCEPTION_DICT[cem].r);
+        var ceTail = ceTailTxt ? analyzeWord(ceTailTxt, null) : { b: [], warnings: [], toneMismatches: 0 };
+        if (ceHead && ceMid && ceTail && ceMid.b.length) return { b: fixDeadLabel(ceHead.b.concat(ceMid.b).concat(ceTail.b)),
+          warnings: ceHead.warnings.concat(ceTail.warnings),
+          toneMismatches: ceHead.toneMismatches + ceTail.toneMismatches, noRoman: true };
+      }
+      if (cleanM.length > 4 && cleanM.slice(-4) === "เมตร") {
+        var metHead = analyzeWord(cleanM.slice(0, -4), null);
+        var metMid = analyzeWord("เมตร", EXCEPTION_DICT["เมตร"].r);
+        if (metHead && metMid && metHead.b.length && metMid.b.length) return { b: fixDeadLabel(metHead.b.concat(metMid.b)),
+          warnings: metHead.warnings, toneMismatches: metHead.toneMismatches, noRoman: true };
+      }
       /* โทร 作动词+动词（โทรกลับ/โทรบอก/โทรแจ้ง 型）读 thoo-，ร 不发音，
          不是 tele- 前缀 thoo-rá-（GPT750审计）；บัตร- 复合词读 bàt-（ร 不发音） */
       var telVerb = cleanM.match(/^โทร(กลับ|บอก|แจ้ง|ถาม|สั่ง|นัด|ให้|ไป|ติดต่อ|ยืนยัน)/);

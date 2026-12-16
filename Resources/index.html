@@ -343,7 +343,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       .btn-speak.solid:active { background: var(--green-press); }
       /* 二级动作统一款：薄荷浅绿底 + 深绿字 + 浅绿描边（比纯白描边有存在感、不抢一级深绿实心）；深色模式走 --green-soft/--green-text 的暗色变体 */
       .btn-speak.line { background: var(--green-soft); border: 1.5px solid var(--panel-line); color: var(--green-text); }
-      .btn-speak.loading { opacity: .55; pointer-events: none; animation: pulse 1s ease-in-out infinite; }
+      .btn-speak.loading { opacity: .55; animation: pulse 1s ease-in-out infinite; } /* 不禁点按：playToken 防串音 */
       @keyframes pulse { 50% { opacity: .3; } }
       @media (prefers-reduced-motion: reduce) { .btn-speak.loading { animation: none; } }
 
@@ -404,7 +404,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
         background: transparent; color: var(--green-text); font-size: 13px; line-height: 1;
         display: inline-flex; align-items: center; justify-content: center; padding: 0;
       }
-      .row-spk.loading { opacity: .5; pointer-events: none; }
+      .row-spk.loading { opacity: .5; } /* 不禁点按：playToken 防串音 */
       .row.c-lead { color: var(--c-lead); }
       .row.c-cons { color: var(--c-cons); }
       .row.c-vowel { color: var(--c-vowel); }
@@ -511,7 +511,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
         background: var(--card); color: var(--green-text); font-size: 14px; line-height: 1;
         display: inline-flex; align-items: center; justify-content: center; padding: 0;
       }
-      .exs-spk.loading { opacity: .5; pointer-events: none; }
+      .exs-spk.loading { opacity: .5; } /* 不禁点按：playToken 防串音 */
       .exs-detail {
         min-height: 32px; padding: 5px 12px; border-radius: 999px; flex: none;
         background: var(--card); border: 1px solid var(--panel-line);
@@ -1038,6 +1038,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       /* 入口钮：known-row 里的小钮，不抢「记住了 / 单词本」的主位 */
       .btn-report {
         flex: none; min-height: 42px; padding: 8px 13px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
         background: var(--green-soft); border: 1.5px solid var(--panel-line); color: var(--green-text);
         font-size: 13.5px; font-weight: 700; white-space: nowrap;
       }
@@ -1305,7 +1306,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
         display: flex; align-items: center; justify-content: center;
         box-shadow: 0 3px 8px rgba(232, 118, 45, .30);
       }
-      .dlg-pl.loading { opacity: .5; pointer-events: none; }
+      .dlg-pl.loading { opacity: .5; } /* 不禁点按：playToken 防串音 */
       .dlg-words { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 16px; margin-top: 22px; box-shadow: var(--shadow); }
       .dlg-words .wl { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
       .dlg-wrow {
@@ -1683,7 +1684,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       .tp-zh-row { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; } /* 翻译与罗马音一行（2026-12-11 用户定） */
       .tp-zh { font-size: 19px; font-weight: 700; line-height: 1.25; }
       .tp-rom { font-size: 13px; line-height: 1.3; color: var(--muted); font-weight: 500; }
-      .tp-audio-bar { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; position: relative; z-index: 2; padding-right: 58px; box-sizing: border-box; } /* 右上角反馈小钮占位 */ /* 词面负边距回拉时透明画布顶不许盖住发音钮点击 */
+      .tp-audio-bar { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; position: relative; z-index: 2; box-sizing: border-box; } /* 词面负边距回拉时透明画布顶不许盖住发音钮点击 */
       .tp-pill {
         /* 高度与背单词词头按钮对齐：.btn-speak 32px / 13.5px / padding 4px 10px */
         display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -2729,7 +2730,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       /* 自有单色图标（残留 emoji 的替换件，与现有 SVG 同描边口径） */
       .own-ic { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -.22em;
         fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-      .btn-speak .own-ic, .tp-pill .own-ic, .btn-copy-txt .own-ic, .sc-listen .own-ic,
+      .btn-speak .own-ic, .tp-pill .own-ic, .btn-copy-txt .own-ic, .btn-report .own-ic, .sc-listen .own-ic,
       .btn-index .own-ic, .tp-ctrl-btn .own-ic, .tp-redo-btn .own-ic { width: 16px; height: 16px; vertical-align: 0; }
       .row-spk .own-ic, .exs-spk .own-ic { width: 15px; height: 15px; vertical-align: 0; }
       .syl-spk .own-ic { width: 14px; height: 14px; vertical-align: 0; }
@@ -3489,6 +3490,9 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
       .syl-spk.is-playing,
       .exs-spk.is-playing,
       .audio3000-btn.is-playing,
+      .lq-play.is-playing,
+      .lq-fb-play.is-playing,
+      .dlg-wrow.is-playing,
       .btn-copy-txt.is-lit,
       .tp-copy-btn.is-lit {
         background: var(--glass-tint) !important;
@@ -3515,19 +3519,25 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
       @keyframes spkIconPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
       .btn-speak.is-playing, .tp-pill.is-playing, .sc-listen.is-playing,
       .sc-play.is-playing, .dlg-pl.is-playing, .row-spk.is-playing,
-      .syl-spk.is-playing, .exs-spk.is-playing, .audio3000-btn.is-playing {
+      .syl-spk.is-playing, .exs-spk.is-playing, .audio3000-btn.is-playing,
+      .lq-play.is-playing, .lq-fb-play.is-playing, .dlg-wrow.is-playing {
         animation: spkPulse 1.1s ease-in-out infinite;
       }
       .btn-speak.is-playing svg, .tp-pill.is-playing svg, .sc-listen.is-playing svg,
       .sc-play.is-playing svg, .dlg-pl.is-playing svg, .row-spk.is-playing svg,
-      .syl-spk.is-playing svg, .exs-spk.is-playing svg, .audio3000-btn.is-playing svg {
+      .syl-spk.is-playing svg, .exs-spk.is-playing svg, .audio3000-btn.is-playing svg,
+      .lq-play.is-playing svg, .lq-fb-play.is-playing svg {
         animation: spkIconPulse 1.1s ease-in-out infinite;
       }
       @media (prefers-reduced-motion: reduce) {
         .btn-speak.is-playing, .tp-pill.is-playing, .sc-listen.is-playing,
         .sc-play.is-playing, .dlg-pl.is-playing, .row-spk.is-playing,
         .syl-spk.is-playing, .exs-spk.is-playing, .audio3000-btn.is-playing,
-        .btn-speak.is-playing svg, .tp-pill.is-playing svg, .row-spk.is-playing svg {
+        .lq-play.is-playing, .lq-fb-play.is-playing, .dlg-wrow.is-playing,
+        .btn-speak.is-playing svg, .tp-pill.is-playing svg, .sc-listen.is-playing svg,
+        .sc-play.is-playing svg, .dlg-pl.is-playing svg, .row-spk.is-playing svg,
+        .syl-spk.is-playing svg, .exs-spk.is-playing svg, .audio3000-btn.is-playing svg,
+        .lq-play.is-playing svg, .lq-fb-play.is-playing svg {
           animation: none;
         }
       }
@@ -3541,20 +3551,32 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
       html[data-theme="dark"] .syl-spk.is-playing,
       html[data-theme="dark"] .exs-spk.is-playing,
       html[data-theme="dark"] .audio3000-btn.is-playing,
+      html[data-theme="dark"] .lq-play.is-playing,
+      html[data-theme="dark"] .lq-fb-play.is-playing,
+      html[data-theme="dark"] .dlg-wrow.is-playing,
       html[data-theme="dark"] .btn-copy-txt.is-lit,
       html[data-theme="dark"] .tp-copy-btn.is-lit {
         color: #111113 !important;
       }
-      /* 播放缓冲时保持点亮，不再灰掉 */
+      /* 播放缓冲时保持点亮+脉冲，不再灰掉也不停动：点了立刻有动效，
+         加载慢时不像卡住；播完摘 is-playing 一并熄灭 */
       .btn-speak.is-playing.loading,
       .tp-pill.is-playing.loading,
       .row-spk.is-playing.loading,
       .syl-spk.is-playing.loading,
       .audio3000-btn.is-playing.loading,
-      .dlg-pl.is-playing.loading {
+      .dlg-pl.is-playing.loading,
+      .sc-listen.is-playing.loading,
+      .sc-play.is-playing.loading,
+      .exs-spk.is-playing.loading,
+      .lq-play.is-playing.loading,
+      .lq-fb-play.is-playing.loading,
+      .dlg-wrow.is-playing.loading {
         opacity: 1;
-        animation: none;
       }
+      /* 对话词行点读点亮：整行圆角底，泰文/释义跟按钮字色走（浅白深黑） */
+      .dlg-wrow.is-playing { border-radius: 10px; }
+      .dlg-wrow.is-playing .wt, .dlg-wrow.is-playing .wz { color: inherit; }
       /* §216 发音钮不点亮时与慢速同款（2026-12-12 用户定）：
          §214 把发音钮（背词/例句/整句 .btn-speak.solid、练字 #tpBtnPlay）
          做成玻璃卡面，与并排的慢速浅橙底不一致。未播放时一律套慢速的
@@ -3975,7 +3997,6 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
     background:var(--green);color:#fff;font:inherit;font-size:16px;font-weight:800;
     display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 22px}
   .lq-play .own-ic{width:22px;height:22px}
-  .lq-play.is-playing{opacity:.75}
   .lq-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .lq-opt{min-height:clamp(52px,8dvh,64px);border-radius:16px;border:1.5px solid var(--panel-line);
     background:transparent;color:var(--ink);font:inherit;cursor:pointer;padding:8px 10px;
@@ -4085,8 +4106,8 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   html[data-theme="dark"] .tp-err-report { background: rgba(226,72,61,.14); }
   html[data-theme="dark"] .tp-err-report.ok { background: rgba(31,157,99,.14); }
 </style>
-    <link rel="preload" as="script" href="assets/data.js?v=20261216z89">
-    <link rel="preload" as="script" href="assets/engine.js?v=20261216z89">
+    <link rel="preload" as="script" href="assets/data.js?v=20261216z96">
+    <link rel="preload" as="script" href="assets/engine.js?v=20261216z96">
     <link rel="preload" as="script" href="assets/groups.js?v=20261210c">
   <style id="sst-formal-css">
   /* 随身听（正式版 HiFi）：颜色全走正式版变量 var(--bg)/--card/--green/--muted/--line/--green-soft，
@@ -4701,16 +4722,25 @@ body.view-settings, html[data-theme="light"] body.view-settings, html[data-theme
 }
 
 /* Z69+ B1/B3/B4/B6 补全（2026-12-15）：
-   - App 壳（html.native-app）由 SwiftUI NativeAmbientBackground 全屏铺底，网页 html/body/body::before 透明防双层渐变；
    - Safari 顶/底栏外框仍走 theme-color + 锚点，底栏 .navbar / .done-actions-bar 底边落纯色 #000000 / #FBF8F1；
-   - .tab-glider 去掉外阴影，仅保留内侧高光；支持原生 Tab 握手隐藏（html.native-tab-ready）与网页跟手滑动（.is-dragging / .preview）。 */
-html.native-app, html.native-app body,
-html.native-app[data-theme="light"], html.native-app[data-theme="dark"],
+   - .tab-glider 去掉外阴影，仅保留内侧高光；支持原生 Tab 握手隐藏（html.native-tab-ready）与网页跟手滑动（.is-dragging / .preview）。
+   Z90 顶底衔接（2026-12-16）：z86 为治左滑返回黑底把 App WebView 改不透明后，
+   网页 html/body 全透明 + body::before 关闭，WebKit 把安全区内页面画布填纯白，
+   安全区外仍是 SwiftUI NativeAmbientBackground 的奶油/纯黑，顶底各出一条异色带。
+   改法：App 内网页自己画底——html 落主题纯色（浅 #FBF8F1 / 深 #000000，与原生
+   安全区同色）、body::before 环境光恢复（顶/底 13% 纯色保护，边界两侧同色无缝）；
+   body 仍透明。左滑快照带页面底色，z86 黑底修复不回退。旧壳透明 WebView 热更新
+   到本版会与原生环境光叠一层，光团略浓、顶底仍纯色，不出异色带。 */
+html.native-app,
+html.native-app[data-theme="light"], html.native-app[data-theme="dark"] {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+}
+html.native-app body,
 html.native-app[data-theme="light"] body, html.native-app[data-theme="dark"] body {
   background: transparent !important;
   background-color: transparent !important;
 }
-html.native-app body::before { display: none !important; }
 html[data-theme="dark"] .topbar, html[data-theme="dark"] .navbar, html[data-theme="dark"] .done-actions-bar {
   background: linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.92) 62%, #000000 100%);
 }
@@ -4744,6 +4774,19 @@ html[data-theme="dark"] .tab-glider {
 }
 #settingsScreen .set-grid .set-tile { min-height: 108px; }
 html.native-tab-ready .tabbar { display: none !important; }
+/* Z98 内容更新页底部遮挡（2026-12-16 用户圈图）：原生 Tab 接管后网页 .tabbar
+   整条 display:none，§188 的 tab 下垫层随之消失；Z69 又为全局底色统一去掉了
+   网页垫层。网页玻璃模糊重不明显，原生液态玻璃透亮，更新日志这类长页面滚动时
+   文字透过原生 Tab、还露到 Tab 下方到屏底。修法：仅原生 Tab 模式补回同几何
+   垫层（原生 Tab 高 66 + 底距 10 + 安全区），底色用 --ambient-mask 与全局环境光
+   同色不留接缝；只在原生 Tab 可见的视图显示（与 _isTabViewAllowed 17 视图对齐），
+   键盘打开/切书弹层/开屏时原生 Tab 隐藏，垫层同步隐藏不遮内容；不拦点击，
+   z-index 44 在内容之上、弹窗(50+)/toast(60) 之下。网页模式不动（Z69 口径）。 */
+html.native-tab-ready:not(.book-sheet-open):not(.splash-open) body:not(.kb-open):is(.view-start,.view-search,.view-typing,.view-book,.view-detail,.view-settings,.view-reviewlist,.view-wordstart,.view-sentstart,.view-typingsettings,.view-updatesettings,.view-srs,.view-scenes,.view-scene,.view-dialogue,.view-tones,.view-sst)::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 44;
+  height: calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  background: var(--ambient-mask); pointer-events: none;
+}
 .tabbar { touch-action: pan-y; }
 /* 中性液态玻璃底：只让选中图标与文字变蓝，Tab 栏背景保持中性磨砂玻璃 */
 .tabbar::after,
@@ -5231,9 +5274,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           <div class="tp-card">
             <div class="tp-audio-bar">
               <button class="tp-pill" id="tpBtnPlay" type="button"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>发音</button>
+              <button class="tp-pill slow" id="tpBtnRule" type="button" aria-expanded="false"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>规则</button>
               <button class="tp-pill hint tp-hidden" id="tpBtnHint" type="button"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1-1 2.1h-5c0-1.1-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/><path d="M9.5 19.5h5M10.5 22h3"/></svg>提示</button>
               <button class="tp-pill ghost tp-hidden" id="tpBtnDictZh" type="button"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>看释义</button>
-              <button class="tp-pill slow" id="tpBtnRule" type="button" aria-expanded="false"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>规则</button>
+              <button class="tp-pill slow" id="tpBtnReport" type="button"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>纠错</button>
+              <button class="tp-pill slow" id="tpBtnCopy" type="button" aria-label="复制泰文单词"><svg class="own-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button>
             </div>
             <div class="tp-stage-wrap" id="tpStageWrap">
               <div class="tp-stage" id="tpStage"></div>
@@ -5492,11 +5537,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       </aside>
     </template>
 
-    <script src="assets/data.js?v=20261216z89"></script>
-    <script src="assets/a1a2.js?v=20261216z89"></script>
+    <script src="assets/data.js?v=20261216z96"></script>
+    <script src="assets/a1a2.js?v=20261216z96"></script>
     <!-- exdict/exseg 懒加载（2026-12-10 性能单）：首屏关键路径少约 150KB(br)，
          idle 时后台拉、进牌堆/详情时催；未到时例句整句渲染、到达后局部重渲 -->
-    <script src="assets/engine.js?v=20261216z89"></script>
+    <script src="assets/engine.js?v=20261216z96"></script>
     <script src="assets/groups.js?v=20261210c"></script>
     <script>
       var WORDS = window.WORD_DATA || [];
@@ -5522,6 +5567,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
         prev: '<path d="M6 5v14"/><path d="M19 6l-9 6 9 6z"/>',
         next: '<path d="M18 5v14"/><path d="M5 6l9 6-9 6z"/>',
+        flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
         pause: '<path d="M9 5v14M15 5v14"/>'
       };
       function ownIc(name) {
@@ -5711,20 +5757,46 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          中转（原行为），不死页；联网/自定义词的现算音节不在表内、同样走中转。 */
       var SYL_AUDIO = null; /* null 未加载；对象（可为空）已加载：音节 → assets/audio/syl/<file> */
       var sylAudioState = 0; /* 0 未开始 1 加载中 2 就绪 3 失败（全走中转） */
+      var sylAudioPromise = null;
+      var sylAudioFailAt = 0;
       function ensureSylAudio() {
-        if (sylAudioState !== 0) return;
+        if (sylAudioState === 2) return Promise.resolve(SYL_AUDIO);
+        if (sylAudioState === 1 && sylAudioPromise) return sylAudioPromise;
+        if (sylAudioState === 3 && Date.now() - sylAudioFailAt < 30000) return Promise.resolve(SYL_AUDIO);
         sylAudioState = 1;
         /* App 内 taiyu:// 相对 fetch 无 CORS 许可，清单改走正式站 https
            （2026-12-13 灵动岛全覆盖修复，与 audioFetchUrl 同口径） */
-        fetch(((location.protocol === "taiyu:" || location.protocol === "file:" || window.__taiyuNativeApp) ? "https://taiyu-cards.pages.dev/" : "") +
-          "assets/audio/syl/manifest.json?v=20261211-syl3")
+        sylAudioPromise = fetch(((location.protocol === "taiyu:" || location.protocol === "file:" || window.__taiyuNativeApp) ? "https://taiyu-cards.pages.dev/" : "") +
+          "assets/audio/syl/manifest.json?v=20261216-syl4")
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (m) {
             SYL_AUDIO = {};
             if (m) Object.keys(m).forEach(function (k) { SYL_AUDIO[k] = "assets/audio/" + m[k]; });
-            sylAudioState = 2;
+            sylAudioState = m ? 2 : 3;
+            if (!m) sylAudioFailAt = Date.now();
+            return SYL_AUDIO;
           })
-          .catch(function () { SYL_AUDIO = {}; sylAudioState = 3; });
+          .catch(function () { SYL_AUDIO = {}; sylAudioState = 3; sylAudioFailAt = Date.now(); return SYL_AUDIO; });
+        return sylAudioPromise;
+      }
+      /* 拆分音节优先预抓（2026-12-16 Cao：打字拆分发音还是慢、个别拆分）：
+         z100 只预抓整词，chip 音节从没预抓，点了才现下载（线上实测小文件
+         TTFB 约 0.57–0.88 秒）；且清单 idle 9 秒才拉，清单没到时 3000 语境
+         直接报暂无配音、非 3000 走谷歌中转，都慢。展开规则/按下规则钮即把
+         本词全部 chip 音节绕过整轮预抓队列直接抓+解码（每词至多几个小文件），
+         点喇叭时已在 waBufMem 即时出声；清单未到先等清单再抓，不走中转。 */
+      function prefetchSylAudioForWord(w) {
+        if (!w || !w.b || !w.b.length) return;
+        var grab = function () {
+          if (!SYL_AUDIO || typeof waDecodeUrl !== "function") return;
+          var seen = {};
+          w.b.forEach(function (sy) {
+            var f = SYL_AUDIO[sylSayText(sy)];
+            if (f && !seen[f]) { seen[f] = 1; waDecodeUrl(f); }
+          });
+        };
+        if (sylAudioState === 2) grab();
+        else ensureSylAudio().then(grab);
       }
       if (window.requestIdleCallback) requestIdleCallback(function () { ensureSylAudio(); }, { timeout: 9000 });
       else setTimeout(ensureSylAudio, 9000); /* z88：音节清单错峰，未到时点按走既有回退 */
@@ -8486,7 +8558,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           ? '出自词：<b>' + esc(w.srcT) + '</b>（' + esc(glossShort(w.srcZ)) + '）· 点任意词可听单字发音'
           : '点任意词可听单字发音') + '</div>';
         html += '<div class="sent-speak">' + speakBtns("sent") + '</div>';
-        html += '<div class="known-row"><button class="btn-report" type="button" data-report>纠错</button>' +
+        html += '<div class="known-row"><button class="btn-report" type="button" data-report>' + ownIc("flag") + '纠错</button>' +
           '<button class="btn-known sent-known' + (known ? " is-known" : "") + '" type="button" data-known aria-pressed="' + (known ? "true" : "false") + '">' + (known ? "✓ 已记住" : "✓ 记住了") + '</button></div>';
         return html;
       }
@@ -8525,7 +8597,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           (w.r ? '<span class="head-roman">[' + esc(romanToneText(headRoman(w))) + ']</span>' : '') +
           (w.book3000 && w.pos ? '<span class="pos-tag">' + esc(w.pos) + '</span>' : '') +
           '<span class="head-meaning">' + meaningHTML(w.z) + '</span>' +
-          (reportTop ? '<span class="flashcard-aux-row"><button class="btn-report" type="button" data-report>纠错</button>' : '') +
+          (reportTop ? '<span class="flashcard-aux-row"><button class="btn-report" type="button" data-report>' + ownIc("flag") + '纠错</button>' : '') +
           '<button class="btn-copy-txt" type="button" data-copy aria-label="复制泰文单词">' + ownIc("copy") + '复制</button>' +
           (reportTop ? '</span>' : '') +
           '</div>' +
@@ -8566,7 +8638,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         var inB = w.custom ? inBookCustom(w.t) : inBook(wi);
         var knownBtn = w.custom ? '' : '<button class="btn-known' + (isKnown(wi) ? ' is-known' : '') + '" type="button" data-known aria-pressed="' + (isKnown(wi) ? 'true' : 'false') + '">' + (isKnown(wi) ? '✓ 已记住' : '✓ 记住了') + '</button>';
         var bookBtn = '<button class="btn-book' + (inB ? ' is-in' : '') + '" type="button" data-book aria-pressed="' + (inB ? 'true' : 'false') + '">' + (inB ? '✓ 已在单词本' : '＋ 加入单词本') + '</button>';
-        var reportBtn = reportTop ? '' : '<button class="btn-report" type="button" data-report>纠错</button>';
+        var reportBtn = reportTop ? '' : '<button class="btn-report" type="button" data-report>' + ownIc("flag") + '纠错</button>';
         /* 记住了位置（2026-12-11 用户定）：背单词/详情放最右，背单词本放最左；
            §212 背单词页纠错上移复制左侧，底部加入单词本/记住了 1:1 双主按钮 */
         html += '<div class="known-row' + (reportTop && knownBtn ? ' known-row--duo' : '') + '">' + (knownSide === "left" ? knownBtn + bookBtn + reportBtn : bookBtn + reportBtn + knownBtn) + '</div>';
@@ -9232,7 +9304,9 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         var vm = /^(?:长|短)元音\s+(.+)$/.exec(s[4] || "");
         if (!vm) return null;
         var raw = vm[1].replace(/\s+/g, "");
-        var hasFinal = !!(s[6] && s[6] !== "无尾");
+        /* 无尾带说明的写法「无尾（短元音开音节…）」同样是无尾，按前缀判，
+           否则隐含 อะ 开音节误注「（原形 -ะ）（隐藏）」重复（หมดสติ 的 ส） */
+        var hasFinal = !!(s[6] && s[6].indexOf("无尾") !== 0);
         var ipa = s[5] || "";
         if (raw === "็") return ipa.indexOf("ɔ") >= 0 ? "เ-าะ" : "เ-ะ";
         if (raw === "อั") return "-ะ";
@@ -10464,7 +10538,9 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         /* 面板显示该音节时预抓其三个小喇叭（辅音/元音/尾音）的静态音频文件，点喇叭即播 */
         var sylSel = w.b[i];
         [consSaySpec(sylSel), vowelSaySpec(sylSel), finalSaySpec(sylSel)].forEach(function (sp) {
-          if (sp) sp.files.forEach(prefetchUrl);
+          /* 绕过整轮预抓队列直接解码：队列里排着整轮整词时，成分小喇叭
+             排队等就是慢（与 chip 同根因） */
+          if (sp) sp.files.forEach(function (f) { if (typeof waDecodeUrl === "function") waDecodeUrl(f); else prefetchUrl(f); });
         });
       }
       function clearSylSel(container) { /* 收起时全清：高亮 + 面板 */
@@ -10484,6 +10560,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         var chipsBox = container.querySelector(".syl-chips");
         if (chipsBox) { chipsBox.hidden = false; fitSylChips(container); }
         if (w && w.b && w.b.length) showSylPanel(container, w, 0); /* 面板直接出第一音节解析 */
+        prefetchSylAudioForWord(w); /* 展开即预抓全部 chip 音节，点喇叭即时出声 */
         /* 音节发音全手动（2026-12-10 最终版）：展开面板不自动发音、点 chip 只切换面板
            与高亮不出声；只有点 chip 内喇叭区才播该音节（走谷歌 TTS 中转） */
       }
@@ -10528,6 +10605,19 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           spk: spk ? parseInt(spk.getAttribute("data-sylspk"), 10) : null,
           t: Date.now()
         };
+        /* 按下即抢跑（同练字发音钮口径）：chip/成分行喇叭按下就抓+解码，
+           click 到时多半已就绪；清单未到先等清单。只抢跑不播放。 */
+        var sayBtn = e.target.closest ? e.target.closest("[data-say]") : null;
+        if (sayBtn && typeof waDecodeUrl === "function") {
+          if (window.__taiyuUnlockAudio) window.__taiyuUnlockAudio();
+          var pf = sayBtn.getAttribute("data-say-files");
+          if (pf) pf.split(",").forEach(function (f) { if (f) waDecodeUrl(f); });
+          else if (sayBtn.hasAttribute("data-sylspk")) {
+            var sayTx = sayBtn.getAttribute("data-say");
+            if (SYL_AUDIO && SYL_AUDIO[sayTx]) waDecodeUrl(SYL_AUDIO[sayTx]);
+            else ensureSylAudio().then(function () { if (SYL_AUDIO && SYL_AUDIO[sayTx]) waDecodeUrl(SYL_AUDIO[sayTx]); });
+          }
+        }
       }, true);
       /* 成分行小喇叭 / 例句小条喇叭：带 data-say-files 的播站内静态文件（多个文件依次连播，
          如辅音簇逐字母读全名），data-say 的文本只作静态加载失败时的谷歌 TTS 兜底；
@@ -10547,9 +10637,46 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         }
         var files = b.getAttribute("data-say-files");
         /* chip 喇叭补查（§109）：清单加载前渲染的 chip 没带 data-say-files，
-           点按时按 data-say 文本查 SYL_AUDIO，命中同样走静态通道 */
+           点按时按 data-say 文本查 SYL_AUDIO，命中同样走静态通道。
+           清单还在路上时等它到再判（2026-12-16 拆分慢修）：此前清单未到
+           就立刻落到暂无配音/谷歌中转，个别拆分因此特别慢。 */
+        if (!files && b.hasAttribute("data-sylspk") && sylAudioState !== 2) {
+          var sayWait = b.getAttribute("data-say");
+          /* 等清单竞态防护（重点审计 P2-1）：先停旧声、占 token、点亮按钮，
+             等待期点别的发音/切页（stopAudio 递增 token）后迟到回调直接放弃，
+             不盖新播放、不在新页面响；连点只认最后一次；清单 8 秒没到按
+             加载失败处理，不永久无声无提示。 */
+          stopAudio();
+          var waitToken = ++playToken;
+          setActivePlayBtn(b);
+          b.classList.add("loading");
+          armLoadingClear(b, waitToken);
+          var waitSettled = false;
+          var waitTimer = setTimeout(function () {
+            if (waitSettled || waitToken !== playToken) return;
+            waitSettled = true;
+            b.classList.remove("loading");
+            setActivePlayBtn(null);
+            if (say3000) showToast("配音没加载出来，检查一下网络再点一次");
+            else playTTS(sayWait, false, b);
+          }, 8000);
+          ensureSylAudio().then(function () {
+            if (waitSettled || waitToken !== playToken) return;
+            waitSettled = true;
+            clearTimeout(waitTimer);
+            var f2 = SYL_AUDIO && SYL_AUDIO[sayWait];
+            if (f2) {
+              playAudio({ items: [{ src: f2 }], rate: 1, gtext: sayWait, gslow: false, btn: b,
+                onFail: say3000 ? function () { showToast("配音没加载出来，检查一下网络再点一次"); } : null });
+            } else if (say3000) {
+              b.classList.remove("loading");
+              setActivePlayBtn(null);
+              showToast(sylAudioState === 3 ? "配音没加载出来，检查一下网络再点一次" : "这个音节暂无配音");
+            } else playTTS(sayWait, false, b);
+          });
+          return;
+        }
         if (!files && b.hasAttribute("data-sylspk")) {
-          ensureSylAudio();
           if (SYL_AUDIO) files = SYL_AUDIO[b.getAttribute("data-say")] || null;
         }
         if (files) {
@@ -10687,7 +10814,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
             if (exLi >= 0 && libRank(WORDS[exLi]) < 3) {
               playAudio({ items: [{ src: wordAudioSrc(exLi, WORDS[exLi]) }], rate: 1, gtext: "", gslow: false, btn: exBtn,
                 onFail: function () { showToast("配音没加载出来，检查一下网络再点一次"); } });
-            }
+            } else showToast("这个词暂无配音"); /* Z96：逐词无配音时给提示，不再无声无提示 */
           }
         } else playTokenAudio(tk, strip.querySelector(".exs-spk") || null);
       });
@@ -11213,8 +11340,15 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       }
       function waPlayUrl(url, rate, isStale, onStart, onEnd, onFail) {
         /* 慢速不走原生桥：AVAudioPlayer rate 0.65 同样变速降调，统一走
-           Web Audio 保调拉伸（blob 本就此路）；常速仍走原生桥（同步测试 C69） */
-        if (hasNativeAudioBridge() && String(url).indexOf("blob:") !== 0 && !(rate && rate < 0.99)) {
+           Web Audio 保调拉伸（blob 本就此路）；常速仍走原生桥（同步测试 C69）。
+           例外（2026-12-16 练字发音慢根因修）：预抓已解码进 waBufMem、或预抓解码还在途的
+           直接走 Web Audio 即时出声（在途时等同一解码，不走原生桥重复下载、
+           也不绕过 syl/c/v 前置静音裁剪，重点审计 P2-2）——原生桥有自己的磁盘缓存、看不见网页
+           预抓，每题生词都要现下载一遍（实测托管站 TTFB 约 0.4–0.9 秒），
+           练字整轮都是生词故每题都慢；Web Audio 在 App 内已由慢速路径
+           证明静音下可出声（原生 .playback 会话），且 buffer 播放不注册
+           Now Playing、不弹灵动岛，与全站口径一致。 */
+        if (hasNativeAudioBridge() && String(url).indexOf("blob:") !== 0 && !(rate && rate < 0.99) && !waBufMem.has(url) && !waDecodeInflight.has(url)) {
           nativePlayUrl(url, rate, isStale, onStart, onEnd, onFail);
           return;
         }
@@ -11255,6 +11389,22 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         function startWaBuffer(buf) {
           try {
             stopWebAudio();
+            /* 个别拆分文件带长前置静音（2026-12-16 实测：syl 115 个文件
+               时长约 1.87 秒、前置静音约 0.25 秒；成分 c/v 中位约 0.14 秒），
+               播出来就是点了要等一截才出声。只对 syl/c/v 小文件裁掉
+               120ms 以上的前置静音（保留 30ms 起音），整词/例句不动。 */
+            if (/assets\/audio\/(syl|c|v)\//.test(String(url)) && buf && buf.length) {
+              var ch0 = buf.getChannelData(0), sr0 = buf.sampleRate, first = -1;
+              for (var si = 0; si < ch0.length; si++) { if (Math.abs(ch0[si]) > 0.008) { first = si; break; } }
+              if (first > sr0 * 0.12) {
+                var keepFrom = Math.max(0, first - Math.round(sr0 * 0.03));
+                var trimmed = ctx.createBuffer(buf.numberOfChannels, buf.length - keepFrom, sr0);
+                for (var tc = 0; tc < buf.numberOfChannels; tc++) {
+                  trimmed.copyToChannel(buf.getChannelData(tc).subarray(keepFrom), tc);
+                }
+                buf = trimmed;
+              }
+            }
             var playBuf = waStretchBuffer(ctx, buf, rate || 1, String(url) + "@" + (rate || 1));
             var src = ctx.createBufferSource();
             src.buffer = playBuf;
@@ -11384,13 +11534,24 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       var prefetchQueue = [];
       var prefetchActive = 0;
       var PREFETCH_CONCURRENCY = 2;
-      var PREFETCH_QUEUE_MAX = 12;
+      var PREFETCH_QUEUE_MAX = 32; /* 练字整轮预抓（每轮至多 20 题）+ 卡片预抓共用队列，12 会把整轮题目挤掉 */
       function pumpPrefetch() {
         while (prefetchActive < PREFETCH_CONCURRENCY && prefetchQueue.length) {
           var url = prefetchQueue.shift();
-          if (ttsMem.has(url) || ttsInflight.has(url)) continue;
+          if (ttsInflight.has(url)) continue;
+          if (ttsMem.has(url)) {
+            /* 文件已抓到但还没解码（此前经原生桥播过）：只补解码进
+               waBufMem，播放时走 Web Audio 即时出声，不再现下载 */
+            if (!waBufMem.has(url)) waDecodeUrl(url);
+            continue;
+          }
           prefetchActive++;
           ttsFetch(url).then(function () {
+            /* 抓到即解码进 waBufMem（2026-12-16 练字发音慢根因修）：
+               只抓 blob 不解码，App 里播放走原生桥仍要现下载，预抓等于
+               白抓；解码好后 waPlayUrl 直接 Web Audio 即时出声 */
+            return waDecodeUrl(url);
+          }).then(function () {
             prefetchActive--;
             pumpPrefetch();
           });
@@ -11398,7 +11559,9 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       }
       function prefetchUrl(url) {
         if (!url) return;
-        if (ttsMem.has(url) || ttsInflight.has(url)) return;
+        if (waBufMem.has(url)) return;
+        if (ttsMem.has(url)) { waDecodeUrl(url); return; }
+        if (ttsInflight.has(url)) return;
         if (prefetchQueue.indexOf(url) >= 0) return;
         prefetchQueue.push(url);
         while (prefetchQueue.length > PREFETCH_QUEUE_MAX) prefetchQueue.shift();
@@ -11458,7 +11621,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         }
         if (w && w.ae) {
           if (useGenderView && scenePoliteOn(w)) {
-            /* 6 条 ae 文件名与另一条撞名（原数据截断命名冲突），敬语版加 2 区分 */
+            /* 6 条 ae 文件名与另一条撞名（原数据截断命名冲突），敬语版加 2 区分。
+               Z96 起 8 条撞名 ae 原文版改 -fix20261216 名（见 data.js），敬语版托管文件同基名已补齐。 */
             var dup2 = { 3050: 1, 3314: 1, 3502: 1, 4437: 1, 4635: 1, 5157: 1 }[wi] ? "2" : "";
             return { src: "https://taiyu-audio.pages.dev/tc/" + w.ae.replace(/\.mp3$/, (genderSel === "f" ? "__pf" : "__pm") + dup2 + ".mp3"),
                      alts: ["assets/audio/tc/" + w.ae] };
@@ -11522,7 +11686,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         ++autoPlayToken;
         stopWebAudio();
         setActivePlayBtn(null);
-        document.querySelectorAll(".btn-speak.loading, .row-spk.loading, .syl-spk.loading, .tp-pill.loading, .dlg-pl.loading, .audio3000-btn.loading").forEach(function (b) { b.classList.remove("loading"); });
+        document.querySelectorAll(".btn-speak.loading, .row-spk.loading, .syl-spk.loading, .tp-pill.loading, .dlg-pl.loading, .audio3000-btn.loading, .sc-listen.loading, .sc-play.loading, .exs-spk.loading, .lq-play.loading, .lq-fb-play.loading, .dlg-wrow.loading").forEach(function (b) { b.classList.remove("loading"); });
       }
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) stopAudio();
@@ -11670,6 +11834,215 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          显示文本与序号对不上（如女生口径替换后的 ดิฉัน，序号仍指 ผม）或都对不上
          （运行时切分的新词）→ 返回 null，调用方走谷歌 TTS 实时调用 */
       var EX_KEYS = null;
+      /* s/ 补词典同名重录过的词（Z96：ไม้/ไหม、ก่อน/ก้อน、แค่/ข้อ、นั้น/นั่น 四对
+         同内容异词 + 静音 แอร์，共 9 个；ตู้ 为此前特例，一并入集合）：加版本参数
+         绕 immutable 缓存，拿到重录后的新文件 */
+      var S_REREC_20261216 = { "ไม้": 1, "ไหม": 1, "ก่อน": 1, "ก้อน": 1, "แค่": 1,
+        "ข้อ": 1, "นั้น": 1, "นั่น": 1, "แอร์": 1, "ตู้": 1 };
+      /* 【逐词补音词表插入点】父任务合入时把补音词填进下面这个表即可，不要另写分支：
+         键 = 词文本（显示形或去 ๆ 基形均可），值 = 完整音频路径
+         （如 "assets/audio/s/เรื่อง.mp3" 或托管完整 URL）。tokenAudioSpec 在
+         库内词、补词典都对不上时查此表，命中即播；基形命中且显示带 ๆ 时连播两遍。 */
+      var TOKEN_AUDIO_SUPP_20261216 = {
+        "กรอบๆ": "assets/audio/s/%E0%B8%81%E0%B8%A3%E0%B8%AD%E0%B8%9A%E0%B9%86.mp3",
+        "กระตุ้น": "assets/audio/s/%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%95%E0%B8%B8%E0%B9%89%E0%B8%99.mp3",
+        "กรุณา": "assets/audio/s/%E0%B8%81%E0%B8%A3%E0%B8%B8%E0%B8%93%E0%B8%B2.mp3",
+        "กอริลลา": "assets/audio/s/%E0%B8%81%E0%B8%AD%E0%B8%A3%E0%B8%B4%E0%B8%A5%E0%B8%A5%E0%B8%B2.mp3",
+        "การทำงาน": "assets/audio/s/%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%97%E0%B8%B3%E0%B8%87%E0%B8%B2%E0%B8%99.mp3",
+        "ก่อ": "assets/audio/s/%E0%B8%81%E0%B9%88%E0%B8%AD.mp3",
+        "ขจี": "assets/audio/s/%E0%B8%82%E0%B8%88%E0%B8%B5.mp3",
+        "ขนฟู": "assets/audio/s/%E0%B8%82%E0%B8%99%E0%B8%9F%E0%B8%B9.mp3",
+        "ขมับ": "assets/audio/s/%E0%B8%82%E0%B8%A1%E0%B8%B1%E0%B8%9A.mp3",
+        "ขวบ": "assets/audio/s/%E0%B8%82%E0%B8%A7%E0%B8%9A.mp3",
+        "ของฉัน": "assets/audio/s/%E0%B8%82%E0%B8%AD%E0%B8%87%E0%B8%89%E0%B8%B1%E0%B8%99.mp3",
+        "ของเขา": "assets/audio/s/%E0%B8%82%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%82%E0%B8%B2.mp3",
+        "ขัน": "assets/audio/s/%E0%B8%82%E0%B8%B1%E0%B8%99.mp3",
+        "ขั้น": "assets/audio/s/%E0%B8%82%E0%B8%B1%E0%B9%89%E0%B8%99.mp3",
+        "ขึ้นอยู่": "assets/audio/s/%E0%B8%82%E0%B8%B6%E0%B9%89%E0%B8%99%E0%B8%AD%E0%B8%A2%E0%B8%B9%E0%B9%88.mp3",
+        "ครอบคลุม": "assets/audio/s/%E0%B8%84%E0%B8%A3%E0%B8%AD%E0%B8%9A%E0%B8%84%E0%B8%A5%E0%B8%B8%E0%B8%A1.mp3",
+        "คร่า": "assets/audio/s/%E0%B8%84%E0%B8%A3%E0%B9%88%E0%B8%B2.mp3",
+        "คลองเตย": "assets/audio/s/%E0%B8%84%E0%B8%A5%E0%B8%AD%E0%B8%87%E0%B9%80%E0%B8%95%E0%B8%A2.mp3",
+        "ความถนัด": "assets/audio/s/%E0%B8%84%E0%B8%A7%E0%B8%B2%E0%B8%A1%E0%B8%96%E0%B8%99%E0%B8%B1%E0%B8%94.mp3",
+        "คัด": "assets/audio/s/%E0%B8%84%E0%B8%B1%E0%B8%94.mp3",
+        "คั่ว": "assets/audio/s/%E0%B8%84%E0%B8%B1%E0%B9%88%E0%B8%A7.mp3",
+        "คาบ": "assets/audio/s/%E0%B8%84%E0%B8%B2%E0%B8%9A.mp3",
+        "คีบ": "assets/audio/s/%E0%B8%84%E0%B8%B5%E0%B8%9A.mp3",
+        "คุ้มครอง": "assets/audio/s/%E0%B8%84%E0%B8%B8%E0%B9%89%E0%B8%A1%E0%B8%84%E0%B8%A3%E0%B8%AD%E0%B8%87.mp3",
+        "งานแต่ง": "assets/audio/s/%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B9%81%E0%B8%95%E0%B9%88%E0%B8%87.mp3",
+        "งาม": "assets/audio/s/%E0%B8%87%E0%B8%B2%E0%B8%A1.mp3",
+        "จอ": "assets/audio/s/%E0%B8%88%E0%B8%AD.mp3",
+        "จันทร์": "assets/audio/s/%E0%B8%88%E0%B8%B1%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B9%8C.mp3",
+        "จิ้ม": "assets/audio/s/%E0%B8%88%E0%B8%B4%E0%B9%89%E0%B8%A1.mp3",
+        "ชะลอ": "assets/audio/s/%E0%B8%8A%E0%B8%B0%E0%B8%A5%E0%B8%AD.mp3",
+        "ชักใย": "assets/audio/s/%E0%B8%8A%E0%B8%B1%E0%B8%81%E0%B9%83%E0%B8%A2.mp3",
+        "ชิด": "assets/audio/s/%E0%B8%8A%E0%B8%B4%E0%B8%94.mp3",
+        "ชิต": "assets/audio/s/%E0%B8%8A%E0%B8%B4%E0%B8%95.mp3",
+        "ช็อต": "assets/audio/s/%E0%B8%8A%E0%B9%87%E0%B8%AD%E0%B8%95.mp3",
+        "ซอง": "assets/audio/s/%E0%B8%8B%E0%B8%AD%E0%B8%87.mp3",
+        "ซ้อมบท": "assets/audio/s/%E0%B8%8B%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B8%9A%E0%B8%97.mp3",
+        "ดับ": "assets/audio/s/%E0%B8%94%E0%B8%B1%E0%B8%9A.mp3",
+        "ดิษ": "assets/audio/s/%E0%B8%94%E0%B8%B4%E0%B8%A9.mp3",
+        "ตกแต่ง": "assets/audio/s/%E0%B8%95%E0%B8%81%E0%B9%81%E0%B8%95%E0%B9%88%E0%B8%87.mp3",
+        "ตน": "assets/audio/s/%E0%B8%95%E0%B8%99.mp3",
+        "ตรี": "assets/audio/s/%E0%B8%95%E0%B8%A3%E0%B8%B5.mp3",
+        "ตอก": "assets/audio/s/%E0%B8%95%E0%B8%AD%E0%B8%81.mp3",
+        "ตัวเลข": "assets/audio/s/%E0%B8%95%E0%B8%B1%E0%B8%A7%E0%B9%80%E0%B8%A5%E0%B8%82.mp3",
+        "ติด": "assets/audio/s/%E0%B8%95%E0%B8%B4%E0%B8%94.mp3",
+        "ตีบ": "assets/audio/s/%E0%B8%95%E0%B8%B5%E0%B8%9A.mp3",
+        "ตุ๊กตุ๊ก": "assets/audio/s/%E0%B8%95%E0%B8%B8%E0%B9%8A%E0%B8%81%E0%B8%95%E0%B8%B8%E0%B9%8A%E0%B8%81.mp3",
+        "ต่อย": "assets/audio/s/%E0%B8%95%E0%B9%88%E0%B8%AD%E0%B8%A2.mp3",
+        "ต้นฉบับ": "assets/audio/s/%E0%B8%95%E0%B9%89%E0%B8%99%E0%B8%89%E0%B8%9A%E0%B8%B1%E0%B8%9A.mp3",
+        "ถกเถียง": "assets/audio/s/%E0%B8%96%E0%B8%81%E0%B9%80%E0%B8%96%E0%B8%B5%E0%B8%A2%E0%B8%87.mp3",
+        "ถาด": "assets/audio/s/%E0%B8%96%E0%B8%B2%E0%B8%94.mp3",
+        "ทด": "assets/audio/s/%E0%B8%97%E0%B8%94.mp3",
+        "ทิตย์": "assets/audio/s/%E0%B8%97%E0%B8%B4%E0%B8%95%E0%B8%A2%E0%B9%8C.mp3",
+        "ที่จะ": "assets/audio/s/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%88%E0%B8%B0.mp3",
+        "ที่ดีที่สุด": "assets/audio/s/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%94%E0%B8%B5%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%AA%E0%B8%B8%E0%B8%94.mp3",
+        "ท่าที": "assets/audio/s/%E0%B8%97%E0%B9%88%E0%B8%B2%E0%B8%97%E0%B8%B5.mp3",
+        "ท้าย": "assets/audio/s/%E0%B8%97%E0%B9%89%E0%B8%B2%E0%B8%A2.mp3",
+        "ธาน": "assets/audio/s/%E0%B8%98%E0%B8%B2%E0%B8%99.mp3",
+        "นิ": "assets/audio/s/%E0%B8%99%E0%B8%B4.mp3",
+        "บทก": "assets/audio/s/%E0%B8%9A%E0%B8%97%E0%B8%81.mp3",
+        "บริสุทธิ์": "assets/audio/s/%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AA%E0%B8%B8%E0%B8%97%E0%B8%98%E0%B8%B4%E0%B9%8C.mp3",
+        "บึง": "assets/audio/s/%E0%B8%9A%E0%B8%B6%E0%B8%87.mp3",
+        "ปก": "assets/audio/s/%E0%B8%9B%E0%B8%81.mp3",
+        "ประกอบ": "assets/audio/s/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%81%E0%B8%AD%E0%B8%9A.mp3",
+        "ประเทศ": "assets/audio/s/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%97%E0%B8%A8.mp3",
+        "ปิ": "assets/audio/s/%E0%B8%9B%E0%B8%B4.mp3",
+        "ป้อง": "assets/audio/s/%E0%B8%9B%E0%B9%89%E0%B8%AD%E0%B8%87.mp3",
+        "ผลิตภัณฑ์": "assets/audio/s/%E0%B8%9C%E0%B8%A5%E0%B8%B4%E0%B8%95%E0%B8%A0%E0%B8%B1%E0%B8%93%E0%B8%91%E0%B9%8C.mp3",
+        "ผัน": "assets/audio/s/%E0%B8%9C%E0%B8%B1%E0%B8%99.mp3",
+        "ผับ": "assets/audio/s/%E0%B8%9C%E0%B8%B1%E0%B8%9A.mp3",
+        "ผู้เชี่ยวชาญ": "assets/audio/s/%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7%E0%B8%8A%E0%B8%B2%E0%B8%8D.mp3",
+        "ผ่า": "assets/audio/s/%E0%B8%9C%E0%B9%88%E0%B8%B2.mp3",
+        "ผ้าฝ้าย": "assets/audio/s/%E0%B8%9C%E0%B9%89%E0%B8%B2%E0%B8%9D%E0%B9%89%E0%B8%B2%E0%B8%A2.mp3",
+        "ฝอย": "assets/audio/s/%E0%B8%9D%E0%B8%AD%E0%B8%A2.mp3",
+        "ฝี": "assets/audio/s/%E0%B8%9D%E0%B8%B5.mp3",
+        "พบ": "assets/audio/s/%E0%B8%9E%E0%B8%9A.mp3",
+        "พระแก้วมรกต": "assets/audio/s/%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B9%81%E0%B8%81%E0%B9%89%E0%B8%A7%E0%B8%A1%E0%B8%A3%E0%B8%81%E0%B8%95.mp3",
+        "พริ้นต์": "assets/audio/s/%E0%B8%9E%E0%B8%A3%E0%B8%B4%E0%B9%89%E0%B8%99%E0%B8%95%E0%B9%8C.mp3",
+        "พร้อมแล้ว": "assets/audio/s/%E0%B8%9E%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7.mp3",
+        "พล": "assets/audio/s/%E0%B8%9E%E0%B8%A5.mp3",
+        "พลัง": "assets/audio/s/%E0%B8%9E%E0%B8%A5%E0%B8%B1%E0%B8%87.mp3",
+        "พัฟ": "assets/audio/s/%E0%B8%9E%E0%B8%B1%E0%B8%9F.mp3",
+        "พาน": "assets/audio/s/%E0%B8%9E%E0%B8%B2%E0%B8%99.mp3",
+        "พาร์ตเนอร์": "assets/audio/s/%E0%B8%9E%E0%B8%B2%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B9%80%E0%B8%99%E0%B8%AD%E0%B8%A3%E0%B9%8C.mp3",
+        "พื้นที่": "assets/audio/s/%E0%B8%9E%E0%B8%B7%E0%B9%89%E0%B8%99%E0%B8%97%E0%B8%B5%E0%B9%88.mp3",
+        "พุทธ": "assets/audio/s/%E0%B8%9E%E0%B8%B8%E0%B8%97%E0%B8%98.mp3",
+        "พ้น": "assets/audio/s/%E0%B8%9E%E0%B9%89%E0%B8%99.mp3",
+        "ฟอก": "assets/audio/s/%E0%B8%9F%E0%B8%AD%E0%B8%81.mp3",
+        "ฟาก": "assets/audio/s/%E0%B8%9F%E0%B8%B2%E0%B8%81.mp3",
+        "ภาย": "assets/audio/s/%E0%B8%A0%E0%B8%B2%E0%B8%A2.mp3",
+        "มนุษย์": "assets/audio/s/%E0%B8%A1%E0%B8%99%E0%B8%B8%E0%B8%A9%E0%B8%A2%E0%B9%8C.mp3",
+        "ยั่ง": "assets/audio/s/%E0%B8%A2%E0%B8%B1%E0%B9%88%E0%B8%87.mp3",
+        "ยูเนสโก": "assets/audio/s/%E0%B8%A2%E0%B8%B9%E0%B9%80%E0%B8%99%E0%B8%AA%E0%B9%82%E0%B8%81.mp3",
+        "ยเลข": "assets/audio/s/%E0%B8%A2%E0%B9%80%E0%B8%A5%E0%B8%82.mp3",
+        "รม": "assets/audio/s/%E0%B8%A3%E0%B8%A1.mp3",
+        "รรม": "assets/audio/s/%E0%B8%A3%E0%B8%A3%E0%B8%A1.mp3",
+        "รษา": "assets/audio/s/%E0%B8%A3%E0%B8%A9%E0%B8%B2.mp3",
+        "ระ": "assets/audio/s/%E0%B8%A3%E0%B8%B0.mp3",
+        "รักษ์โลก": "assets/audio/s/%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B8%A9%E0%B9%8C%E0%B9%82%E0%B8%A5%E0%B8%81.mp3",
+        "รายย่อย": "assets/audio/s/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%A2%E0%B9%88%E0%B8%AD%E0%B8%A2.mp3",
+        "ร่วม": "assets/audio/s/%E0%B8%A3%E0%B9%88%E0%B8%A7%E0%B8%A1.mp3",
+        "ร้อนๆ": "assets/audio/s/%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%99%E0%B9%86.mp3",
+        "ร้อยละ": "assets/audio/s/%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A2%E0%B8%A5%E0%B8%B0.mp3",
+        "ร้า": "assets/audio/s/%E0%B8%A3%E0%B9%89%E0%B8%B2.mp3",
+        "ลลิน": "assets/audio/s/%E0%B8%A5%E0%B8%A5%E0%B8%B4%E0%B8%99.mp3",
+        "ลัพธ์": "assets/audio/s/%E0%B8%A5%E0%B8%B1%E0%B8%9E%E0%B8%98%E0%B9%8C.mp3",
+        "ลี": "assets/audio/s/%E0%B8%A5%E0%B8%B5.mp3",
+        "ลึกๆ": "assets/audio/s/%E0%B8%A5%E0%B8%B6%E0%B8%81%E0%B9%86.mp3",
+        "ลึง": "assets/audio/s/%E0%B8%A5%E0%B8%B6%E0%B8%87.mp3",
+        "วาด": "assets/audio/s/%E0%B8%A7%E0%B8%B2%E0%B8%94.mp3",
+        "วินิจฉัย": "assets/audio/s/%E0%B8%A7%E0%B8%B4%E0%B8%99%E0%B8%B4%E0%B8%88%E0%B8%89%E0%B8%B1%E0%B8%A2.mp3",
+        "วุ้น": "assets/audio/s/%E0%B8%A7%E0%B8%B8%E0%B9%89%E0%B8%99.mp3",
+        "ว่าย": "assets/audio/s/%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B8%A2.mp3",
+        "ศัย": "assets/audio/s/%E0%B8%A8%E0%B8%B1%E0%B8%A2.mp3",
+        "ศึกษา": "assets/audio/s/%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2.mp3",
+        "ษณ์อักษร": "assets/audio/s/%E0%B8%A9%E0%B8%93%E0%B9%8C%E0%B8%AD%E0%B8%B1%E0%B8%81%E0%B8%A9%E0%B8%A3.mp3",
+        "สดๆ": "assets/audio/s/%E0%B8%AA%E0%B8%94%E0%B9%86.mp3",
+        "สนอง": "assets/audio/s/%E0%B8%AA%E0%B8%99%E0%B8%AD%E0%B8%87.mp3",
+        "สม": "assets/audio/s/%E0%B8%AA%E0%B8%A1.mp3",
+        "สมศรี": "assets/audio/s/%E0%B8%AA%E0%B8%A1%E0%B8%A8%E0%B8%A3%E0%B8%B5.mp3",
+        "สระ": "assets/audio/s/%E0%B8%AA%E0%B8%A3%E0%B8%B0.mp3",
+        "สร้อย": "assets/audio/s/%E0%B8%AA%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A2.mp3",
+        "สะพาย": "assets/audio/s/%E0%B8%AA%E0%B8%B0%E0%B8%9E%E0%B8%B2%E0%B8%A2.mp3",
+        "สัญลักษณ์": "assets/audio/s/%E0%B8%AA%E0%B8%B1%E0%B8%8D%E0%B8%A5%E0%B8%B1%E0%B8%81%E0%B8%A9%E0%B8%93%E0%B9%8C.mp3",
+        "สาธารณ": "assets/audio/s/%E0%B8%AA%E0%B8%B2%E0%B8%98%E0%B8%B2%E0%B8%A3%E0%B8%93.mp3",
+        "สีฟ้า": "assets/audio/s/%E0%B8%AA%E0%B8%B5%E0%B8%9F%E0%B9%89%E0%B8%B2.mp3",
+        "สืบ": "assets/audio/s/%E0%B8%AA%E0%B8%B7%E0%B8%9A.mp3",
+        "สุวรรณภูมิ": "assets/audio/s/%E0%B8%AA%E0%B8%B8%E0%B8%A7%E0%B8%A3%E0%B8%A3%E0%B8%93%E0%B8%A0%E0%B8%B9%E0%B8%A1%E0%B8%B4.mp3",
+        "สูงๆ": "assets/audio/s/%E0%B8%AA%E0%B8%B9%E0%B8%87%E0%B9%86.mp3",
+        "หลัก": "assets/audio/s/%E0%B8%AB%E0%B8%A5%E0%B8%B1%E0%B8%81.mp3",
+        "หวังว่า": "assets/audio/s/%E0%B8%AB%E0%B8%A7%E0%B8%B1%E0%B8%87%E0%B8%A7%E0%B9%88%E0%B8%B2.mp3",
+        "หว่าน": "assets/audio/s/%E0%B8%AB%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B8%99.mp3",
+        "องค์": "assets/audio/s/%E0%B8%AD%E0%B8%87%E0%B8%84%E0%B9%8C.mp3",
+        "อน": "assets/audio/s/%E0%B8%AD%E0%B8%99.mp3",
+        "อนุญาตให้": "assets/audio/s/%E0%B8%AD%E0%B8%99%E0%B8%B8%E0%B8%8D%E0%B8%B2%E0%B8%95%E0%B9%83%E0%B8%AB%E0%B9%89.mp3",
+        "อยู่ใกล้": "assets/audio/s/%E0%B8%AD%E0%B8%A2%E0%B8%B9%E0%B9%88%E0%B9%83%E0%B8%81%E0%B8%A5%E0%B9%89.mp3",
+        "อร่อยมากๆ": "assets/audio/s/%E0%B8%AD%E0%B8%A3%E0%B9%88%E0%B8%AD%E0%B8%A2%E0%B8%A1%E0%B8%B2%E0%B8%81%E0%B9%86.mp3",
+        "อับ": "assets/audio/s/%E0%B8%AD%E0%B8%B1%E0%B8%9A.mp3",
+        "อาหาร": "assets/audio/s/%E0%B8%AD%E0%B8%B2%E0%B8%AB%E0%B8%B2%E0%B8%A3.mp3",
+        "ฮ่องกง": "assets/audio/s/%E0%B8%AE%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%81%E0%B8%87.mp3",
+        "เกม": "assets/audio/s/%E0%B9%80%E0%B8%81%E0%B8%A1.mp3",
+        "เกาหลี": "assets/audio/s/%E0%B9%80%E0%B8%81%E0%B8%B2%E0%B8%AB%E0%B8%A5%E0%B8%B5.mp3",
+        "เก็บเกี่ยว": "assets/audio/s/%E0%B9%80%E0%B8%81%E0%B9%87%E0%B8%9A%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7.mp3",
+        "เก็บไว้": "assets/audio/s/%E0%B9%80%E0%B8%81%E0%B9%87%E0%B8%9A%E0%B9%84%E0%B8%A7%E0%B9%89.mp3",
+        "เข": "assets/audio/s/%E0%B9%80%E0%B8%82.mp3",
+        "เงียบสงบ": "assets/audio/s/%E0%B9%80%E0%B8%87%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B8%AA%E0%B8%87%E0%B8%9A.mp3",
+        "เจ้า": "assets/audio/s/%E0%B9%80%E0%B8%88%E0%B9%89%E0%B8%B2.mp3",
+        "เจ้าพระยา": "assets/audio/s/%E0%B9%80%E0%B8%88%E0%B9%89%E0%B8%B2%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%A2%E0%B8%B2.mp3",
+        "เฉลิม": "assets/audio/s/%E0%B9%80%E0%B8%89%E0%B8%A5%E0%B8%B4%E0%B8%A1.mp3",
+        "เชิงบวก": "assets/audio/s/%E0%B9%80%E0%B8%8A%E0%B8%B4%E0%B8%87%E0%B8%9A%E0%B8%A7%E0%B8%81.mp3",
+        "เชียง": "assets/audio/s/%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B8%A2%E0%B8%87.mp3",
+        "เชียงราย": "assets/audio/s/%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B8%A2%E0%B8%87%E0%B8%A3%E0%B8%B2%E0%B8%A2.mp3",
+        "เซรามิก": "assets/audio/s/%E0%B9%80%E0%B8%8B%E0%B8%A3%E0%B8%B2%E0%B8%A1%E0%B8%B4%E0%B8%81.mp3",
+        "เซียส": "assets/audio/s/%E0%B9%80%E0%B8%8B%E0%B8%B5%E0%B8%A2%E0%B8%AA.mp3",
+        "เดิม": "assets/audio/s/%E0%B9%80%E0%B8%94%E0%B8%B4%E0%B8%A1.mp3",
+        "เดิมๆ": "assets/audio/s/%E0%B9%80%E0%B8%94%E0%B8%B4%E0%B8%A1%E0%B9%86.mp3",
+        "เดียวกัน": "assets/audio/s/%E0%B9%80%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B8%A7%E0%B8%81%E0%B8%B1%E0%B8%99.mp3",
+        "เดือด": "assets/audio/s/%E0%B9%80%E0%B8%94%E0%B8%B7%E0%B8%AD%E0%B8%94.mp3",
+        "เด็น": "assets/audio/s/%E0%B9%80%E0%B8%94%E0%B9%87%E0%B8%99.mp3",
+        "เต๋า": "assets/audio/s/%E0%B9%80%E0%B8%95%E0%B9%8B%E0%B8%B2.mp3",
+        "เทคนิค": "assets/audio/s/%E0%B9%80%E0%B8%97%E0%B8%84%E0%B8%99%E0%B8%B4%E0%B8%84.mp3",
+        "เนี่ย": "assets/audio/s/%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B9%88%E0%B8%A2.mp3",
+        "เป": "assets/audio/s/%E0%B9%80%E0%B8%9B.mp3",
+        "เพนิ": "assets/audio/s/%E0%B9%80%E0%B8%9E%E0%B8%99%E0%B8%B4.mp3",
+        "เมล์": "assets/audio/s/%E0%B9%80%E0%B8%A1%E0%B8%A5%E0%B9%8C.mp3",
+        "เย็นๆ": "assets/audio/s/%E0%B9%80%E0%B8%A2%E0%B9%87%E0%B8%99%E0%B9%86.mp3",
+        "เรื่อง": "assets/audio/s/%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%87.mp3",
+        "เรื่อยๆ": "assets/audio/s/%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A2%E0%B9%86.mp3",
+        "เรื้อรัง": "assets/audio/s/%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B9%89%E0%B8%AD%E0%B8%A3%E0%B8%B1%E0%B8%87.mp3",
+        "เสริม": "assets/audio/s/%E0%B9%80%E0%B8%AA%E0%B8%A3%E0%B8%B4%E0%B8%A1.mp3",
+        "แกร่ง": "assets/audio/s/%E0%B9%81%E0%B8%81%E0%B8%A3%E0%B9%88%E0%B8%87.mp3",
+        "แก้แพ้": "assets/audio/s/%E0%B9%81%E0%B8%81%E0%B9%89%E0%B9%81%E0%B8%9E%E0%B9%89.mp3",
+        "แซ": "assets/audio/s/%E0%B9%81%E0%B8%8B.mp3",
+        "แต่ละ": "assets/audio/s/%E0%B9%81%E0%B8%95%E0%B9%88%E0%B8%A5%E0%B8%B0.mp3",
+        "แถ": "assets/audio/s/%E0%B9%81%E0%B8%96.mp3",
+        "แท้": "assets/audio/s/%E0%B9%81%E0%B8%97%E0%B9%89.mp3",
+        "แนว": "assets/audio/s/%E0%B9%81%E0%B8%99%E0%B8%A7.mp3",
+        "แปลกๆ": "assets/audio/s/%E0%B9%81%E0%B8%9B%E0%B8%A5%E0%B8%81%E0%B9%86.mp3",
+        "แปลบปลาบ": "assets/audio/s/%E0%B9%81%E0%B8%9B%E0%B8%A5%E0%B8%9A%E0%B8%9B%E0%B8%A5%E0%B8%B2%E0%B8%9A.mp3",
+        "แพนด้า": "assets/audio/s/%E0%B9%81%E0%B8%9E%E0%B8%99%E0%B8%94%E0%B9%89%E0%B8%B2.mp3",
+        "แฟ้น": "assets/audio/s/%E0%B9%81%E0%B8%9F%E0%B9%89%E0%B8%99.mp3",
+        "แมป": "assets/audio/s/%E0%B9%81%E0%B8%A1%E0%B8%9B.mp3",
+        "แห่ธง": "assets/audio/s/%E0%B9%81%E0%B8%AB%E0%B9%88%E0%B8%98%E0%B8%87.mp3",
+        "แอ่ง": "assets/audio/s/%E0%B9%81%E0%B8%AD%E0%B9%88%E0%B8%87.mp3",
+        "แฮมชีส": "assets/audio/s/%E0%B9%81%E0%B8%AE%E0%B8%A1%E0%B8%8A%E0%B8%B5%E0%B8%AA.mp3",
+        "โทษ": "assets/audio/s/%E0%B9%82%E0%B8%97%E0%B8%A9.mp3",
+        "โปรแกรม": "assets/audio/s/%E0%B9%82%E0%B8%9B%E0%B8%A3%E0%B9%81%E0%B8%81%E0%B8%A3%E0%B8%A1.mp3",
+        "โหลด": "assets/audio/s/%E0%B9%82%E0%B8%AB%E0%B8%A5%E0%B8%94.mp3",
+        "ให้บริการ": "assets/audio/s/%E0%B9%83%E0%B8%AB%E0%B9%89%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%81%E0%B8%B2%E0%B8%A3.mp3",
+        "ได้รับ": "assets/audio/s/%E0%B9%84%E0%B8%94%E0%B9%89%E0%B8%A3%E0%B8%B1%E0%B8%9A.mp3",
+        "ไม่ดี": "assets/audio/s/%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%94%E0%B8%B5.mp3",
+        "ไร้": "assets/audio/s/%E0%B9%84%E0%B8%A3%E0%B9%89.mp3",
+        "ไวท์บอร์ด": "assets/audio/s/%E0%B9%84%E0%B8%A7%E0%B8%97%E0%B9%8C%E0%B8%9A%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%94.mp3",
+        "ไว้แล้ว": "assets/audio/s/%E0%B9%84%E0%B8%A7%E0%B9%89%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7.mp3",
+        "ไส้": "assets/audio/s/%E0%B9%84%E0%B8%AA%E0%B9%89.mp3",
+        "ครับ": "assets/audio/s/%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B8%9A.mp3",
+        "ค่ะ": "assets/audio/s/%E0%B8%84%E0%B9%88%E0%B8%B0.mp3",
+        "คะ": "assets/audio/s/%E0%B8%84%E0%B8%B0.mp3",
+        "ดิฉัน": "assets/audio/s/%E0%B8%94%E0%B8%B4%E0%B8%89%E0%B8%B1%E0%B8%99.mp3"
+      };
       function tokenAudioSpec(tk) {
         if (!tk || !tk[0]) return null;
         var disp = tk[0];
@@ -11688,9 +12061,16 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         if (!EX_KEYS) EX_KEYS = Object.keys(EX_DICT).concat(Object.keys(EX_DICT_SUPP));
         var ekey = EX_KEYS.indexOf(disp) >= 0 ? disp : (EX_KEYS.indexOf(base) >= 0 ? base : null);
         if (ekey) {
-          var eitem = { src: "assets/audio/s/" + encodeURIComponent(ekey) + ".mp3" + (ekey === "ตู้" ? "?v=20261212" : "") };
+          var eitem = { src: "assets/audio/s/" + encodeURIComponent(ekey) + ".mp3" + (S_REREC_20261216[ekey] ? "?v=20261216z96" : "") };
           var eitems = (rep && ekey === base) ? [eitem, eitem] : [eitem];
           return { items: eitems, rate: 1, gtext: disp, gslow: false };
+        }
+        /* 逐词补音词表（见 TOKEN_AUDIO_SUPP_20261216 注释，合入时只填表） */
+        var skey = TOKEN_AUDIO_SUPP_20261216[disp] ? disp : (TOKEN_AUDIO_SUPP_20261216[base] ? base : null);
+        if (skey) {
+          var sitem = { src: TOKEN_AUDIO_SUPP_20261216[skey] };
+          var sitems = (rep && skey === base) ? [sitem, sitem] : [sitem];
+          return { items: sitems, rate: 1, gtext: disp, gslow: false };
         }
         return null;
       }
@@ -13971,7 +14351,7 @@ function sstPlayStep(){
         var exb = e.target.closest("[data-sc-ex]");
         if (exb) {
           var ei = parseInt(exb.getAttribute("data-sc-ex"), 10), ew = WORDS[ei];
-          if (ew && ew.e) { var spec = sentenceFileSpec(ei, ew, true); playAudio({ items: [spec], rate: 1, gtext: sceneExampleText(ew), gslow: false, btn: exb }); }
+          if (ew && ew.e) { var spec = sentenceFileSpec(ei, ew, true); playAudio({ items: [spec], rate: 1, gtext: sceneExampleText(ew), gslow: false, btn: exb.querySelector(".sc-listen") || exb }); }
           return;
         }
         var st = e.target.closest("[data-sc-star]");
@@ -13996,7 +14376,7 @@ function sstPlayStep(){
           return;
         }
         var dw = e.target.closest("[data-dlg-word]");
-        if (dw) { playTTS(dw.getAttribute("data-dlg-word"), false, null); return; }
+        if (dw) { playTTS(dw.getAttribute("data-dlg-word"), false, dw); return; }
         var dt = e.target.closest("[data-dlg-tolist]");
         if (dt) { openScene(dt.getAttribute("data-dlg-tolist")); return; }
       });
@@ -14699,6 +15079,12 @@ function sstPlayStep(){
           qIdx = 0;
           roundStats = { done: 0, clean: 0, startTime: Date.now() };
           loadItem(0);
+          /* 整轮预抓：首题静默时连首题一起预抓（点单词/点发音即时出声）；
+             首题自动播时跳过首题，避免与正在下载的自动播抢带宽重复下载 */
+          queue.forEach(function (it, qi) {
+            if (qi === 0 && audioArmed) return;
+            prefetchTypingItem(it);
+          });
         }
         /* 缺中文兜底（v11 #11）：zh 纯数字/符号时补中文读法 */
         function formatZhTitle(item) {
@@ -14765,16 +15151,10 @@ function sstPlayStep(){
              点了单词解锁后切题才自动播，见 audioArmed）；
              传发音按钮，播放中按钮动效点亮、播完熄灭 */
           if (audioArmed) playItemAudio(item, false, $("tpBtnPlay"));
-          if (qIdx + 1 < queue.length) {
-            var nextTpItem = queue[qIdx + 1];
-            var prefetchQueueRef = queue, prefetchQIdx = qIdx;
-            setTimeout(function () {
-              if (!nextTpItem || queue !== prefetchQueueRef || queue[prefetchQIdx + 1] !== nextTpItem) return; /* 合入补：已切轮/跳题就不预抓，避免无谓 TTS 请求 */
-              if (nextTpItem.wi >= 0 && !nextTpItem._sub && WORDS[nextTpItem.wi]) prefetchUrl(wordAudioSrc(nextTpItem.wi, WORDS[nextTpItem.wi]));
-              else if (nextTpItem._sub && subWordAudioSrc(nextTpItem.word)) prefetchUrl(subWordAudioSrc(nextTpItem.word));
-              else prefetchTTS(nextTpItem.word, false);
-            }, 120);
-          }
+          /* 下一题立即预抓（不再延迟 120ms；整轮预抓已覆盖常规路径，
+             这里兜错题复练等不经 startRound 的队列；已解码的 prefetchUrl
+             直接返回，无重复下载） */
+          if (qIdx + 1 < queue.length) prefetchTypingItem(queue[qIdx + 1]);
         }
         var _tpMeasureCtx = null;
         var _tpFitCache = { key: "", size: 52, isSentence: false, allowBreak: false };
@@ -15116,20 +15496,34 @@ function sstPlayStep(){
                            return { part: c.part, x: c.minX / dpr - padL, y: c.minY / dpr,
                                     w: (c.maxX - c.minX) / dpr, h: (c.maxY - c.minY) / dpr, n: c.px.length };
                          }) };
-          if (tpLayoutCache.size >= 240) tpLayoutCache.delete(tpLayoutCache.keys().next().value);
-          tpLayoutCache.set(key, layout);
+          /* Sarabun 700 未到位时测的是回退字体 mask，只渲染不缓存，
+             字体到位后自然重测，不把旧字体字形钉进缓存 */
+          var fontReady = !(document.fonts && document.fonts.check) ||
+            document.fonts.check("700 " + fontSize + "px Sarabun");
+          if (fontReady) {
+            if (tpLayoutCache.size >= 240) tpLayoutCache.delete(tpLayoutCache.keys().next().value);
+            tpLayoutCache.set(key, layout);
+          }
           return layout;
         }
-        var _tpScratchCanvas = null, _tpScratchCtx = null;
         function paintClusterCanvas(canvas, layout, colors) {
-          canvas.width = Math.ceil(layout.canvasW * layout.dpr);
+          /* 2026-12-16 真机字形串簇修复（มิตรภาพ 的 มิ 显示成 ต、
+             ข้าวต้ม 的 ต้ 显示成 ม 且颜色 RGB 通道互换）：旧实现所有簇共用
+             一张 scratch canvas，putImageData 后 drawImage 到目标画布，紧接着
+             下一簇又覆写同一张 scratch。iOS WKWebView 的 GPU 加速 canvas
+             会延迟栅格化 drawImage 并引用 scratch 纹理，上一簇于是被下一簇
+             字形顶替（通道互换同为纹理格式伪影）。改法：不再用共享中间
+             画布、不再 drawImage，按裁切偏移直接把像素 putImageData 到
+             本簇自己的画布，每簇像素独立、写完即定版。 */
+          var cw = Math.ceil(layout.canvasW * layout.dpr);
+          canvas.width = cw;
           canvas.height = layout.ph;
           canvas.style.width = layout.canvasW + "px";
           canvas.style.marginLeft = layout.canvasLeft + "px";
           canvas.style.marginRight = (layout.w - layout.canvasLeft - layout.canvasW) + "px";
           canvas.style.height = layout.h + "px";
           var ctx = canvas.getContext("2d");
-          var img = ctx.createImageData(layout.pw, layout.ph);
+          var img = ctx.createImageData(cw, layout.ph);
           var out = img.data;
           var rgbList = colors.map(function (hex) {
             var str = String(hex).trim();
@@ -15138,23 +15532,22 @@ function sstPlayStep(){
             var n = parseInt(str.replace("#", ""), 16);
             return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
           });
-          for (var p = 0; p < layout.pw * layout.ph; p++) {
-            var o = layout.owner[p];
-            if (o < 0) continue;
-            var rgb = rgbList[o] || rgbList[0];
-            var i4 = p * 4;
-            out[i4] = rgb[0]; out[i4 + 1] = rgb[1]; out[i4 + 2] = rgb[2];
-            out[i4 + 3] = Math.round(layout.partAlpha[p] * (rgb[3] == null ? 1 : rgb[3]));
+          var xOff = Math.round(layout.cropL * layout.dpr);
+          for (var y = 0; y < layout.ph; y++) {
+            var rowSrc = y * layout.pw, rowDst = y * cw;
+            for (var x = 0; x < cw; x++) {
+              var sx = x + xOff;
+              if (sx < 0 || sx >= layout.pw) continue;
+              var p = rowSrc + sx;
+              var o = layout.owner[p];
+              if (o < 0) continue;
+              var rgb = rgbList[o] || rgbList[0];
+              var i4 = (rowDst + x) * 4;
+              out[i4] = rgb[0]; out[i4 + 1] = rgb[1]; out[i4 + 2] = rgb[2];
+              out[i4 + 3] = Math.round(layout.partAlpha[p] * (rgb[3] == null ? 1 : rgb[3]));
+            }
           }
-          if (!_tpScratchCanvas) {
-            _tpScratchCanvas = document.createElement("canvas");
-            _tpScratchCtx = _tpScratchCanvas.getContext("2d");
-          }
-          if (_tpScratchCanvas.width !== layout.pw) _tpScratchCanvas.width = layout.pw;
-          if (_tpScratchCanvas.height !== layout.ph) _tpScratchCanvas.height = layout.ph;
-          _tpScratchCtx.putImageData(img, 0, 0);
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(_tpScratchCanvas, -layout.cropL * layout.dpr, 0);
+          ctx.putImageData(img, 0, 0);
         }
         var _tpColorCache = { key: "", val: null };
         function tpResolvedColors() {
@@ -15218,7 +15611,7 @@ function sstPlayStep(){
               if (isCur && isErrState && idx === pos) return palette.error;
               return (idx < pos || showHintCluster) ? palette[item.role] || palette.none : palette.faint;
             }) : null;
-            var stateSig = (showReal ? "1" : "0") + "|" + (isCur ? ("c" + curTarget.subIdx + (isErrState ? "e" : "")) : "n") + "|" + (colors ? colors.join(",") : "");
+            var stateSig = fullText + "|" + fontSize + "|" + (showReal ? "1" : "0") + "|" + (isCur ? ("c" + curTarget.subIdx + (isErrState ? "e" : "")) : "n") + "|" + (colors ? colors.join(",") : ""); /* 签名带簇文本+字号：节点复用时簇身份变了必须重绘，不许沿用旧字形 */
             if (box.__tpStateSig === stateSig) {
               if (box.__tpLayout) {
                 if (box.__tpLayout.inkTop < inkTopMin) inkTopMin = box.__tpLayout.inkTop;
@@ -15633,7 +16026,7 @@ function sstPlayStep(){
             }
             window._tpCurWordErrs = [];
           } catch (e) {}
-          playItemAudio(item, false, null);
+          playItemAudio(item, false, $("tpBtnPlay")); /* 打完自动复播同样点亮发音按钮动效，与切题/点按同口径（此前传 null 只出声不亮） */
         }
         function recordWordAndWrongBook(wordKey, errors, isPerfect) {
           var map = loadJson(LS_TYPING_KEY, {});
@@ -16087,13 +16480,30 @@ function sstPlayStep(){
           subAudioCache[word] = src;
           return src;
         }
+        function typingItemAudioSrc(item) {
+          if (!item) return null;
+          if (item.wi >= 0 && !item._sub) return wordAudioSrc(item.wi, WORDS[item.wi]);
+          if (item._sub) return subWordAudioSrc(item.word);
+          return null;
+        }
+        /* 整轮预抓（2026-12-16 练字发音慢根因修）：练字每题都是随机生词，
+           此前只在切题后延迟 120ms 预抓下一题、且只抓 blob 不解码，App
+           播放走原生桥看不见网页缓存，每题都要现下载（托管站 TTFB 实测
+           约 0.4–0.9 秒）故发音慢。现开轮即把整轮题目排进预抓队列
+           （并发 2 节流、不抢当前题自动播），抓到即解码，轮到时即时出声；
+           无静态文件的词预抓中转 TTS 同理。 */
+        function prefetchTypingItem(item) {
+          if (!item) return;
+          var src = typingItemAudioSrc(item);
+          if (src) prefetchUrl(src);
+          else prefetchTTS(item.word, false);
+        }
         function playItemAudio(item, isSlow, btn) {
           if (!item) return;
           var rate = isSlow ? 0.65 : 1;
-          if (item.wi >= 0 && !item._sub) {
-            playAudio({ items: [{ src: wordAudioSrc(item.wi, WORDS[item.wi]) }], rate: rate, gtext: item.word, gslow: isSlow, btn: btn || null });
-          } else if (item._sub && subWordAudioSrc(item.word)) {
-            playAudio({ items: [{ src: subWordAudioSrc(item.word) }], rate: rate, gtext: item.word, gslow: isSlow, btn: btn || null });
+          var src = typingItemAudioSrc(item);
+          if (src) {
+            playAudio({ items: [{ src: src }], rate: rate, gtext: item.word, gslow: isSlow, btn: btn || null });
           } else {
             playTTS(item.word, isSlow, btn || null);
           }
@@ -16229,6 +16639,10 @@ function sstPlayStep(){
             btn.addEventListener("pointerdown", function (e) {
               wasSysKbVisible = !useBuiltinKb && !sysKbSuppressed && document.activeElement === $("tpSysInput");
               if (window.__taiyuUnlockAudio) window.__taiyuUnlockAudio(); /* 慢速走 Web Audio，手势内先解锁防静默 */
+              /* 按下即提前抓取+解码当前题（click 前抢跑几十毫秒；
+                 已解码时 waDecodeUrl 直接命中缓存返回） */
+              var _src = typingItemAudioSrc(queue[qIdx]);
+              if (_src && typeof waDecodeUrl === "function") waDecodeUrl(_src);
               e.preventDefault();
             });
             btn.addEventListener("click", function () {
@@ -16277,6 +16691,7 @@ function sstPlayStep(){
             queue = items.map(function (x) { var c = Object.assign({}, x); c._tpCounted = false; return c; });
             qIdx = 0; roundStats = { done: 0, clean: 0, startTime: Date.now() };
             loadItem(0);
+            queue.forEach(function (it, qi) { if (qi > 0) prefetchTypingItem(it); }); /* 复练整轮预抓同 startRound */
             raiseTypingKeyboard(); triggerTpKbRise();
           });
           /* 常驻上一个/跳过：pointerdown 不抢焦点，系统键盘不闪收；
@@ -16287,8 +16702,45 @@ function sstPlayStep(){
               e.preventDefault();
             });
           });
-          $("tpBtnRule").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+          $("tpBtnRule").addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            /* 按下规则钮就预抓本词拆分音节（click 展开前抢跑） */
+            var _it = queue[qIdx];
+            var _w = _it && (_it.wi >= 0 ? WORDS[_it.wi] : { t: _it.word, r: _it.rom || "", z: _it.zh || "", custom: true });
+            if (_w) { resolveBreakdown(_w); prefetchSylAudioForWord(_w); }
+          });
           $("tpBtnRule").addEventListener("click", toggleTpRule);
+          /* 练字纠错（2026-12-16 Cao 定）：发音旁常驻，绑当前题走卡片纠错表单
+             （8 类 chips），context=练字、返回回练字；进表单前键盘开着则返回恢复焦点 */
+          $("tpBtnReport").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+          $("tpBtnReport").addEventListener("click", function () {
+            var item = queue[qIdx];
+            if (!item || typeof openFeedback !== "function") return;
+            var w = item.wi >= 0 && WORDS[item.wi] ? WORDS[item.wi]
+              : { t: item.word || "", r: item.rom || "", z: item.zh || "" };
+            var kbWasOn = !useBuiltinKb && !sysKbSuppressed && document.activeElement === $("tpSysInput");
+            openFeedback(w, "练字", null, "typing", kbWasOn);
+          });
+          /* 练字复制（2026-12-16 Cao 定）：与纠错同行、复制在最右侧对齐；
+             口径同背单词复制，只复制泰文单词本身，成功走 toast 不换字 */
+          $("tpBtnCopy").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+          $("tpBtnCopy").addEventListener("click", function () {
+            var item = queue[qIdx];
+            if (!item) return;
+            var text = item.word || (item.wi >= 0 && WORDS[item.wi] ? WORDS[item.wi].t : "");
+            if (!text) return;
+            var btn = $("tpBtnCopy");
+            function done() { btn.classList.add("is-lit"); setTimeout(function () { btn.classList.remove("is-lit"); }, 700); showToast("已复制"); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, function () { showToast("复制失败，请再试一次"); });
+            } else {
+              var ta = document.createElement("textarea");
+              ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+              document.body.appendChild(ta); ta.select();
+              try { document.execCommand("copy"); done(); } catch (e) { showToast("复制失败，请再试一次"); }
+              document.body.removeChild(ta);
+            }
+          });
           $("tpRuleZone").addEventListener("pointerdown", function (e) {
             if (e.target.closest && e.target.closest("button")) e.preventDefault();
           });
@@ -16301,8 +16753,10 @@ function sstPlayStep(){
             /* 设置二级页改的键盘在此生效（每次进入重读偏好） */
             useBuiltinKb = lsGet(LS_KB_KEY) === "builtin";
             if (document.fonts && document.fonts.load && !tpFontReady) {
-              tpFontReady = true;
+              /* 不再一次性：load 可能在字体真正可用于 canvas 前就 resolve，
+                 每次进练字都核 check，通过才标记就绪并清缓存重绘 */
               document.fonts.load('700 44px Sarabun').then(function () {
+                if (document.fonts.check && document.fonts.check('700 44px Sarabun')) tpFontReady = true;
                 tpLayoutCache.clear();
                 _tpFitCache.key = ""; _tpStageKey = ""; /* 合入补：字体到位后字号与簇画布必须重测重绘，增量缓存不许沿用旧字体结果 */
                 if (started) renderStage();
@@ -17172,6 +17626,28 @@ function sstPlayStep(){
         /* 更新日志：内嵌当前版记录兜底；能拉到 manifest 时用其 changelog，
            版本高于当前内容版的条目标「新版」。发新内容版时同步追加。 */
         var EMBEDDED_CHANGELOG = [
+          /* Z103 Gemini 全局审计修复：发音按钮 loading 不禁点按 + 音节清单失败提示区分 */
+          { version: '20261216-103', date: '2026-12-16', time: '11:50', items: ['正式版 Z103：修复发音加载慢时按钮点不动的问题，背单词、成分行、例句点词和对话播放按钮在加载中也能直接重按', '修复网络不好时点音节喇叭误报暂无配音，现在会提示检查网络再点一次'] },
+          /* Z102 拆分发音提速 + 发音动效全站补齐（z101-z102 同批上线，日志合并） */
+          { version: '20261216-102', date: '2026-12-16', time: '11:41', items: ['正式版 Z102：拆分音节发音提速，打开规则时提前准备好每个音节的配音，点音节喇叭更快出声，个别音节不再等一截', '发音动效补齐：情景里点「播放」听例句、对话里点单词、题型练习听读播放，现在都会和背单词一样点亮加脉冲，播完熄灭', '修复例句里点词的小喇叭偶尔变灰点不动的问题'] },
+          /* Z100 练字发音提速 + 按钮顺序 + 内容更新页底部遮挡（z98-z100 同批上线，日志合并） */
+          { version: '20261216-100', date: '2026-12-16', time: '11:28', items: ['正式版 Z100：练字发音提速，一轮题目提前准备好配音，切题和点发音更快出声，不用每题等加载', '练字发音行按钮顺序调整为发音、规则、纠错、复制，复制在最右侧', '修复 App 里内容更新页滚动时更新日志文字透过底部导航、露到导航下方的问题，日志滚到导航处干净收住，底部与整页底色同色'] },
+          /* Z97 练字按钮顺序/纠错图标统一 + 拆分音节配音补齐 */
+          { version: '20261216-97', date: '2026-12-16', time: '11:18', items: ['正式版 Z97：练字拆分音节配音补齐，ปิดถนน 的 ดถ 这类以前点了没声音的音节现在都能出声', '练字发音行按钮顺序调整为发音、纠错、复制、规则', '全站纠错按钮图标统一，背单词、详情、背句子和练字都用同一个旗标图标'] },
+          /* Z96 发音确定项修复 + 更新日志补齐 */
+          { version: '20261216-96', date: '2026-12-16', time: '11:06', items: ['正式版 Z96：发音修复一批：以前有几条例句点开念的是别的句子、几个词点读没声音或声调念错，现在都换成了正确的配音，คัดจมูก 也补上了', '例句里逐个点词读更准了：ครับ 不再打开 ค่ะ，น้ำ、สำเร็จ 这些词的罗马音和读音对齐；暂时没配音的词点读会给出提示，不再点了没反应', 'เตี้ย 例句重新配音，声调念对了', '更新日志补齐：Z67 到 Z95 每一版改了什么，都能在设置的内容更新里看到'] },
+          { version: '20261216-95', date: '2026-12-16', time: '10:48', items: ['正式版 Z95：修复练字单词显示串字，มิตรภาพ、ข้าวต้ม、กลม、ไม่ถูกต้อง 这类词逐个字母显示正确，不再被下一个字母顶替', '练字发音行新增纠错和复制按钮，与发音、规则一行对齐，复制在最右侧，只复制泰文单词', '练字发音动效补齐：打完一词自动复播时发音按钮点亮，点了发音立刻有动效，不用等出声'] },
+          { version: '20261216-91', date: '2026-12-16', time: '10:17', items: ['正式版 Z91：修复 App 浅色模式顶部和底部出现白色矩形，整页底色与状态栏、底部同色融为一体，深色纯黑一体', '发音切分修复：สาธารณะ、สมาคม、ซูปเปอร์คอมพิวเตอร์ 拆分与声调修正，查词解析更准', 'เตี้ย 单词发音补齐，3000 词书里点发音能正常出声'] },
+          { version: '20261216-89', date: '2026-12-16', time: '09:55', items: ['正式版 Z89：开屏动画期间不再显示底部导航，动画结束导航淡入', '修复左滑返回时页面闪黑底重影', '罗马音与发音切分一批修正，เมตร 等词声调修正', '流畅度优化：查词打字不再重复扫描词库，冷启动和滑动更顺'] },
+          { version: '20261216-84', date: '2026-12-16', time: '09:49', items: ['正式版 Z84：修复收起键盘后底部导航迟迟不出现，导航随键盘下落同步淡入，不再空等一截', '下滑收起键盘后导航能正常回来', 'App 1.0.47 和 1.0.48 底部导航玻璃修复：静止清晰不拉长，拖动时才有玻璃放大'] },
+          { version: '20261216-80', date: '2026-12-16', time: '07:24', items: ['正式版 Z80：键盘打开和收起时底部导航不再闪现、悬空或跳位，查词、练字、反馈都一样', '底部导航玻璃效果修复：静止清晰不拉长，拖动时有原生玻璃放大，选中只图标和文字变蓝'] },
+          { version: '20261216-78', date: '2026-12-16', time: '06:52', items: ['正式版 Z78：3000 词书例句改男生口径，25 条例句 ค่ะ 改 ครับ 并重新配音，教学词保留原样', '备份导出再导入恢复正常，练字记录能一起带回来', 'App 内慢速和音节发音统一本站 Emma 音色，不再回退其他音色', 'สำเร็จ、น้ำ 读音统一修正'] },
+          { version: '20261216-77', date: '2026-12-16', time: '01:02', items: ['正式版 Z77：浏览器普通发音不再调用灵动岛，随身听锁屏播放保留', 'App 开静音点发音也能出声', '修复底部导航图标文字竖向拉长发白，玻璃只留一层'] },
+          { version: '20261216-74', date: '2026-12-16', time: '00:18', items: ['正式版 Z74：背单词按钮恢复旧布局，词头右侧发音加慢速，例句框播放例句加慢速，中文配音只在随身听里', '例句逐词卡所有页面下架', '切换单词书时底部导航不再被弹窗遮住，开屏圆环加旋转加载动效'] },
+          { version: '20261215-72', date: '2026-12-15', time: '23:57', items: ['正式版 Z70-Z72：底部导航选中只图标和文字变蓝，背景不变蓝，拖动有原生玻璃放大', '例句逐词卡下架，开屏 Logo 圆圈放大', 'เตี้ย 发音重新录制'] },
+          { version: '20261215-69', date: '2026-12-15', time: '23:10', items: ['正式版 Z69：流畅度优化，练字打字更跟手，慢速发音处理更快，滚动更顺', 'App 底部导航原生玻璃效果与滑动跟手'] },
+          { version: '20261215-68', date: '2026-12-15', time: '22:19', items: ['正式版 Z68：全页底色统一，顶部和底部衔接不再有色带，整页融为一体', '设置页图标居中对齐，键盘弹收时底部导航稳态归位'] },
+          { version: '20261215-67', date: '2026-12-15', time: '21:50', items: ['正式版 Z67：深色浅色切换立即生效，顶部和底部颜色同步跟随，不用重启', '练字深切浅不再发白'] },
           { version: '20261215-66', date: '2026-12-15', time: '21:18', items: ['正式版 Z66：修复深色模式顶部标题栏和底部导航下方出现黑边，顶栏静止时与页面底色融为一体、滚动时才显示玻璃底，底部垫层与页面环境光同色'] },
           { version: '20261215-65', date: '2026-12-15', time: '20:35', items: ['正式版 Z65：修复桌面缩窗误隐底部 Tab、随身听无静态音频截断跳词、离开练字残留键盘、设置改数量空词池回退，อนินทรีย์ 发音推导修正'] },
           { version: '20261215-64', date: '2026-12-15', time: '20:21', items: ['正式版 Z64：设置里改背单词、背句子、练字每轮数量后，返回立即按新数量生效，不用刷新页面'] },
