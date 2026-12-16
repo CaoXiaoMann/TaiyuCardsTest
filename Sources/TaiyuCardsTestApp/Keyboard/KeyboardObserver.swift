@@ -21,12 +21,16 @@ public final class KeyboardObserver {
     private var hideFallbackTask: Task<Void, Never>?
     private var hideNotified = false /* 初值 false：观察者中途创建时首次 hidden 也要报 */
     private var keyboardOpen = false /* Z105：真实键盘状态（willShow 置真、确认隐藏置假）；回前台补报看它，不看 hideNotified */
+    private var becomeActiveTask: Task<Void, Never>? /* Z106：回前台补报宽限期任务（450ms 内收到 willShow 即取消） */
+    private var keyboardShownAfterBecomeActive = false /* Z106：本次回前台后是否又收到 keyboardWillShow */
+    private var lastKeyboardHeight: Double = 0 /* Z106：最近一次 willShow 的键盘高度，随 probe 上报供网页判断悬浮键盘 */
 
-    private func notifyHiddenOnce() {
+    private func notifyHiddenOnce(probe: Bool = false) {
         guard !hideNotified else { return }
         hideNotified = true
         keyboardOpen = false
-        onChange?(["visible": false, "height": 0.0])
+        if probe { onChange?(["visible": false, "keyboardHeight": lastKeyboardHeight, "probe": true]) } /* Z106：probe 只附带上次键盘高度（放 keyboardHeight，避免 height 语义冲突）供网页判悬浮键盘 */
+        else { onChange?(["visible": false, "height": 0.0]) }
     }
 
     public init() {
@@ -35,13 +39,22 @@ public final class KeyboardObserver {
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                /* Z105 修复：旧条件 guard hideNotified 取反了（键盘开着时 hideNotified==false，
-                   正是需要补报的情形；旧代码命中不到 = 死代码）。改为看 keyboardOpen：
-                   若以为键盘还开着而回前台，取消兜底并确认隐藏一次，网页随后恢复 Tab。 */
+                /* Z105：条件改为看 keyboardOpen；Z106：回前台不立即补报——先等 450ms 宽限期。
+                   iOS 恢复活跃还发生在通知中心/控制中心/切换器/系统弹窗关闭时，键盘可能根本没收到，
+                   宽限期内若又来 willShow 就取消补报；期满仍以为开着才发 probe 补报，网页侧还会按
+                   「输入框聚焦且键盘占屏」再判一次误报。去重仍由 hideNotified 保证。 */
                 guard let self, self.keyboardOpen else { return }
-                self.hideFallbackTask?.cancel()
-                self.hideFallbackTask = nil
-                self.notifyHiddenOnce()
+                self.keyboardShownAfterBecomeActive = false
+                self.becomeActiveTask?.cancel()
+                self.becomeActiveTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                    guard let self else { return }
+                    if Task.isCancelled || !self.keyboardOpen || self.keyboardShownAfterBecomeActive { self.becomeActiveTask = nil; return }
+                    self.becomeActiveTask = nil
+                    self.hideFallbackTask?.cancel()
+                    self.hideFallbackTask = nil
+                    self.notifyHiddenOnce(probe: true)
+                }
             }
         })
         let center = NotificationCenter.default
@@ -53,8 +66,12 @@ public final class KeyboardObserver {
                 guard let self else { return }
                 self.hideFallbackTask?.cancel()
                 self.hideFallbackTask = nil
+                self.becomeActiveTask?.cancel() /* Z106：宽限期内收到键盘显示通知，取消回前台补报 */
+                self.becomeActiveTask = nil
+                self.keyboardShownAfterBecomeActive = true
                 self.hideNotified = false
                 self.keyboardOpen = true
+                self.lastKeyboardHeight = Double(frame?.height ?? 0)
                 self.onChange?(["visible": true, "height": Double(frame?.height ?? 0)])
             }
         })
