@@ -32,12 +32,15 @@ public struct WebViewContainer: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: cfg)
         webView.allowsBackForwardNavigationGestures = true
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.backgroundColor = .clear
+        // Z86 页面重影候选：不透明 + 主题底色，防左滑返回快照黑底（详见
+        // NativeBridge.applyAppearance）；attach 时 applyAppearance 再按当前
+        // 主题校准一次，深浅切换走同一入口。
+        webView.isOpaque = true
+        webView.backgroundColor = bridge.chromeUIColor
+        webView.scrollView.backgroundColor = bridge.chromeUIColor
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
         if #available(iOS 15.0, *) {
-            webView.underPageBackgroundColor = .clear
+            webView.underPageBackgroundColor = bridge.chromeUIColor
         }
         bridge.attach(webView: webView)
 
