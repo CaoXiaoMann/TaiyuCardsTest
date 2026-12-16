@@ -28,6 +28,15 @@ public final class KeyboardObserver {
     }
 
     public init() {
+        // Z84: 回前台补报当前键盘状态，防切后台错过 willHide/didHide 后 Tab 一直藏
+        tokenBox.tokens.append(NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.hideNotified else { return }
+                self.onChange?(["visible": false, "height": 0.0])
+            }
+        })
         let center = NotificationCenter.default
         tokenBox.tokens.append(center.addObserver(
             forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main
@@ -48,9 +57,12 @@ public final class KeyboardObserver {
             Task { @MainActor in
                 guard let self else { return }
                 self.hideFallbackTask?.cancel()
-                // 等键盘收起动画落地后再报 hidden（若 keyboardDidHide 先到则取消兜底），避免收起途中 Tab 提前闪现
+                // Z84: willHide 立即报 hiding，网页随即归位 Tab，淡入与键盘下落同步，
+                // 不再等 didHide 后才开始恢复（旧链路合计延迟 0.45-1.55s 的主因）
+                self.onChange?(["visible": false, "hiding": true, "height": 0.0, "duration": duration])
+                // didHide/兜底仍报 hidden 做最终确认（去重只报一次）
                 self.hideFallbackTask = Task { @MainActor [weak self] in
-                    let delay = max(duration, 0.20) + 0.08
+                    let delay = max(duration, 0.20) + 0.02 /* Z84: 兜底不再多等 80ms */
                     try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                     guard !Task.isCancelled, let self else { return }
                     self.hideFallbackTask = nil
