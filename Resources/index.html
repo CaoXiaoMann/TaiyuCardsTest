@@ -17671,6 +17671,8 @@ function sstPlayStep(){
         /* 更新日志：内嵌当前版记录兜底；能拉到 manifest 时用其 changelog，
            版本高于当前内容版的条目标「新版」。发新内容版时同步追加。 */
         var EMBEDDED_CHANGELOG = [
+          /* Z106 键盘修复复审（候选，上线改实际时间）：原生回前台补报加宽限期/网页误报保护，Tab 不再压键盘或误冒出 */
+          { version: '20261216-106', date: '2026-12-16', time: '16:20', items: ['正式版 Z106：修复从后台回到 App、下拉通知中心或切换 App 回来后底部导航可能压在键盘上或提前冒出的问题'] },
           /* Z105 审计修复（候选，上线改实际时间）：键盘收起后 Tab 自愈、长词规则推导不再卡死、到期复习模糊统计、备份导入失败回滚 */
           { version: '20261216-105', date: '2026-12-16', time: '15:50', items: ['正式版 Z105：修复从后台回到 App 后底部导航偶尔不出现的问题', '修复个别长词打开规则推导时卡住不动的问题', '修复到期复习完成页「已巩固」把「模糊」也算进去的统计问题', '修复导入备份失败时没有提示的问题，存储空间不足时会明确提示且不改动现有数据'] },
           /* Z104 全局审计修复（候选，上线改实际时间）：音节清单 U+FFFD 损坏键按文件名还原 + 例句点词喇叭 ๆ 重复词双读 */
@@ -18197,6 +18199,8 @@ function sstPlayStep(){
   var gateStartAt = 0;
   var settleTimer = 0;
   var nativeKbHiding = false; /* Z84: 原生 willHide 已报、键盘正在下落 */
+  var visRelaxUntil = 0; /* Z106: 页面从隐藏变可见后的短窗口，仅此时看门狗放宽聚焦保护 */
+  var visRelaxFrom = 0;  /* Z106：窗口起点延后 800ms，留给 iOS 恢复瞬间 visualViewport 重新压缩 */
   var dismissedWhileFocused = false; /* Z84: Safari 下滑收键盘后输入框仍聚焦，不再单独判 active */
   var nativeTrueSince = 0, nativeTrueTimer = 0; /* Z84: nativeKbOpen=true 看门狗 */
 
@@ -18242,7 +18246,7 @@ function sstPlayStep(){
        否则 Tab 会一直藏着；站内键盘面板不受否决 */
     var active = !!(builtin || nativeKbOpen === true ||
       (nativeKbOpen !== false && ((focused && !dismissedWhileFocused) || shrunk)));
-    return { active: active, vh: vh, winH: winH, shrunk: shrunk, isEdit: isEdit };
+    return { active: active, vh: vh, winH: winH, shrunk: shrunk, isEdit: isEdit, builtin: builtin };
   }
 
   function currentOffsetTop() {
@@ -18344,7 +18348,9 @@ function sstPlayStep(){
   function syncKb() {
     var st = computeState();
     /* Z84 看门狗：原生报开但无聚焦且 vh 已恢复满 800ms，判信号丢失自愈，不永久藏 Tab */
-    if (nativeKbOpen === true && !st.shrunk && (baseH - st.vh) <= 20) { /* Z105：不再要求 !st.isEdit，原生补报失败时也能 800ms 自愈（配合 KeyboardObserver 修正） */
+    /* Z106：视口被压缩（键盘实际占屏）而原生刚报过 false/null 时，判为误报，撤销否决，防 Tab 压在键盘上 */
+    if (nativeKbOpen === false && st.shrunk && !nativeKbHiding && !st.builtin) { nativeKbOpen = null; st = computeState(); }
+    if (nativeKbOpen === true && !st.shrunk && (baseH - st.vh) <= 20 && (!st.isEdit || (Date.now() >= visRelaxFrom && Date.now() < visRelaxUntil))) { /* Z106：保留聚焦保护；仅页面由隐藏变可见后 [800ms,3200ms] 窗口内放宽，防误恢复 Tab */
       if (!nativeTrueSince) {
         nativeTrueSince = Date.now();
         clearTimeout(nativeTrueTimer);
@@ -18378,7 +18384,23 @@ function sstPlayStep(){
     }
   }
 
+  function probeKeepOpen(info) {
+    /* Z106：网页侧确认「系统键盘可能还开着」——输入框聚焦且
+       (视口被压缩 >80px，或原生报告的上次键盘高度>40：覆盖悬浮键盘/视口暂未压缩的情形)。
+       站内虚拟键盘面板不影响：它由 builtin 单独保持 Tab 隐藏，系统键盘真收起时 probe 应被采信。 */
+    var ed = editable(document.activeElement);
+    var vh = Math.max(0, currentVh());
+    var shr = baseH > 0 && (baseH - vh) > 80;
+    var reportedH = Number(info && (info.keyboardHeight || info.height) || 0);
+    return !!ed && (shr || reportedH > 40);
+  }
   window.__taiyuKeyboard = function (info) {
+    /* Z106：原生回前台宽限期后的「补报已隐藏」探针（probe:true）若与网页现状冲突（输入框仍聚焦且键盘占屏），
+       判为误报直接忽略，保持 nativeKbOpen 原状态，避免 Tab 压到键盘上；真正收键盘时 willHide/焦点事件照常归位。 */
+    if (info && typeof info === "object" && info.probe === true && info.visible === false && info.hiding !== true && probeKeepOpen(info)) {
+      visRelaxFrom = 0; visRelaxUntil = 0; /* Z106：探针判键盘仍在，关掉本次可见放宽窗口，看门狗不得翻转 nativeKbOpen */
+      return;
+    }
     if (typeof info === "boolean") {
       nativeKbOpen = info;
     } else if (info && typeof info === "object") {
@@ -18396,6 +18418,16 @@ function sstPlayStep(){
     syncKb();
   };
 
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      visRelaxFrom = Date.now() + 800;
+      visRelaxUntil = Date.now() + 3200;
+      syncKb();
+      setTimeout(syncKb, 200);
+      setTimeout(syncKb, 900);
+      setTimeout(syncKb, 3300);
+    }
+  });
   document.addEventListener("focusin", function () {
     nativeKbOpen = null; /* 新聚焦会话，原生旧的已藏状态作废，等 willShow 再确认 */
     nativeKbHiding = false;
