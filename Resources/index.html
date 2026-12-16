@@ -2667,7 +2667,7 @@ try{var _th=localStorage.getItem("thai-cards-theme-v1");var _dk=_th==="dark"||(_
       #settingsScreen .page-inner {
         display: flex; flex-direction: column;
         padding-top: calc(10px + env(safe-area-inset-top, 0px));
-        padding-bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        /* Z105：删除被后文 112px 规则覆盖的 84px 死规则，留白统一由下方 #settingsScreen .page-inner 112px 生效 */
       }
       #settingsScreen .set-banner { padding: 12px 18px 11px; }
       #settingsScreen .set-banner-cell b { font-size: 32px; }
@@ -4107,7 +4107,7 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   html[data-theme="dark"] .tp-err-report.ok { background: rgba(31,157,99,.14); }
 </style>
     <link rel="preload" as="script" href="assets/data.js?v=20261216z96">
-    <link rel="preload" as="script" href="assets/engine.js?v=20261216z96">
+    <link rel="preload" as="script" href="assets/engine.js?v=20261216z105">
     <link rel="preload" as="script" href="assets/groups.js?v=20261210c">
   <style id="sst-formal-css">
   /* 随身听（正式版 HiFi）：颜色全走正式版变量 var(--bg)/--card/--green/--muted/--line/--green-soft，
@@ -5541,7 +5541,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
     <script src="assets/a1a2.js?v=20261216z96"></script>
     <!-- exdict/exseg 懒加载（2026-12-10 性能单）：首屏关键路径少约 150KB(br)，
          idle 时后台拉、进牌堆/详情时催；未到时例句整句渲染、到达后局部重渲 -->
-    <script src="assets/engine.js?v=20261216z96"></script>
+    <script src="assets/engine.js?v=20261216z105"></script>
     <script src="assets/groups.js?v=20261210c"></script>
     <script>
       var WORDS = window.WORD_DATA || [];
@@ -5767,11 +5767,32 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         /* App 内 taiyu:// 相对 fetch 无 CORS 许可，清单改走正式站 https
            （2026-12-13 灵动岛全覆盖修复，与 audioFetchUrl 同口径） */
         sylAudioPromise = fetch(((location.protocol === "taiyu:" || location.protocol === "file:" || window.__taiyuNativeApp) ? "https://taiyu-cards.pages.dev/" : "") +
-          "assets/audio/syl/manifest.json?v=20261216-syl4")
+          "assets/audio/syl/manifest.json?v=20261216-syl5")
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (m) {
             SYL_AUDIO = {};
-            if (m) Object.keys(m).forEach(function (k) { SYL_AUDIO[k] = "assets/audio/" + m[k]; });
+            /* 清单键修复（Z104）：线上 syl 清单里有 11 个键的泰文被写成 U+FFFD
+               替换符（键成了乱码，文件名仍是正确码点十六进制，如 0e440e1f 即 ไฟ），
+               按文本查表恒查不到，3000 词里 ไฟ/มัน/ปาก/เลข 等音节误报「暂无配音」。
+               文件名每字 4 位十六进制，键里含 U+FFFD 时按文件名解码回真泰文；
+               对应音频文件线上都在（HTTP 200）。这是通用解码修复，不逐词硬编码。 */
+            var hexKey = function (rel) {
+              var base = String(rel || "").split("/").pop().replace(/-z97\.mp3$/i, "").replace(/\.mp3$/i, "").replace(/_+$/, "");
+              if (!base || base.length % 4) return "";
+              var out = "";
+              for (var i = 0; i < base.length; i += 4) {
+                if (!/^[0-9a-f]{4}$/i.test(base.slice(i, i + 4))) return "";
+                out += String.fromCharCode(parseInt(base.slice(i, i + 4), 16));
+              }
+              return out;
+            };
+            if (m) Object.keys(m).forEach(function (k) {
+              SYL_AUDIO[k] = "assets/audio/" + m[k];
+              if (k.indexOf("\uFFFD") >= 0) {
+                var fixedKey = hexKey(m[k]);
+                if (fixedKey && !SYL_AUDIO[fixedKey]) SYL_AUDIO[fixedKey] = "assets/audio/" + m[k];
+              }
+            });
             sylAudioState = m ? 2 : 3;
             if (!m) sylAudioFailAt = Date.now();
             return SYL_AUDIO;
@@ -10796,7 +10817,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           '<span class="exs-r">[' + esc(romanToneText(tk[1] || "")) + ']</span>' +
           (stripZ ? '<span class="exs-z">' + esc(stripZ) + '</span>' : '') +
           '<span class="exs-acts">' +
-          '<button class="exs-spk" type="button" data-say="' + esc(tk[0]) + '"' + (tspec ? ' data-say-files="' + tspec.items[0].src + '"' : '') + ' aria-label="朗读这个词">' + ownIc("speaker") + '</button>' +
+          '<button class="exs-spk" type="button" data-say="' + esc(tk[0]) + '"' + (tspec ? ' data-say-files="' + tspec.items.map(function (it) { return it.src; }).join(",") + '"' : '') + ' aria-label="朗读这个词">' + ownIc("speaker") + '</button>' +
           (tk[3] >= 0 ? '<button class="exs-detail" type="button" data-exdetail="' + tk[3] + '">看详情</button>' : '') +
           '<button class="exs-close" type="button" data-exclose aria-label="关闭">' + ownIc("close") + '</button>' +
           '</span>';
@@ -13578,7 +13599,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         if (r === "forgot") {
           rec.interval = 1; rec.lapses = (rec.lapses || 0) + 1; rec.due = srsToday(1); SRS.forgot++;
         } else if (r === "vague") {
-          rec.interval = Math.max(1, rec.interval || 1); rec.due = srsToday(rec.interval); SRS.ok++; SRS.vague++;
+          rec.interval = Math.max(1, rec.interval || 1); rec.due = srsToday(rec.interval); SRS.vague++; /* Z105：模糊不再计入「已巩固」SRS.ok，due 完成页「已巩固」只数记住了 */
         } else {
           var curIdx = SRS_STEPS.indexOf(rec.interval);
           rec.interval = SRS_STEPS[Math.min(SRS_STEPS.length - 1, curIdx >= 0 ? curIdx + 1 : 1)];
@@ -14396,7 +14417,7 @@ function sstPlayStep(){
         clearCard.setAttribute("role", "alertdialog");
         clearCard.setAttribute("aria-label", "清除本机学习数据");
         clearCard.innerHTML = '<div class="clear-warn-ic" aria-hidden="true">!</div><h2>清除本机学习数据？</h2>' +
-          "<p>将清除这台设备上的：已记住的单词、学习记录（连续天数 / 今日记住）、单词本。其他设备不受影响，清了不能恢复。</p>" +
+          "<p>将清除这台设备上的：已记住的单词、学习记录（连续天数 / 今日记住）、单词本、复习排期与错题、练字/查词记录、待发纠错，以及外观、选书、性别、本轮数等偏好设置（会恢复默认）。其他设备不受影响，清了不能恢复。</p>" +
           '<div class="clear-actions"><button class="clear-cancel" type="button">取消</button>' +
           '<button class="clear-confirm" type="button">确认清除</button></div>';
         document.body.appendChild(clearScrim);
@@ -14508,7 +14529,7 @@ function sstPlayStep(){
         var data = {};
         for (var i = 0; i < localStorage.length; i++) {
           var k = localStorage.key(i);
-          if (k && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0)) data[k] = localStorage.getItem(k); /* P2-3：备份带练字偏好，诊断开关不入备份 */
+          if (k && k !== "thai-cards-device-id-v1" && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0)) data[k] = localStorage.getItem(k); /* P2-3：备份带练字偏好，诊断开关不入备份；Z105：device-id 不入备份（与清除豁免同口径） */
         }
         return data;
       }
@@ -14566,6 +14587,25 @@ function sstPlayStep(){
         return { known: n, book: m };
       }
       function mergeBackupData(data) {
+        /* Z105：整段带异常回滚——配额满/写入异常时恢复合并前快照并返回 false，绝不留半合并状态 */
+        var __snap = {};
+        (function () {
+          var ks = [];
+          for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0)) ks.push(k); }
+          ks.forEach(function (k) { __snap[k] = localStorage.getItem(k); });
+        })();
+        try {
+          mergeBackupDataInner(data);
+          return true;
+        } catch (e) {
+          try {
+            Object.keys(__snap).forEach(function (k) { if (localStorage.getItem(k) !== __snap[k]) localStorage.setItem(k, __snap[k]); });
+            Object.keys(data || {}).forEach(function (k) { if (!(k in __snap) && (k.indexOf("thai-cards-") === 0 || k.indexOf("taiyu_typing_") === 0)) localStorage.removeItem(k); });
+          } catch (e2) {}
+          return false;
+        }
+      }
+      function mergeBackupDataInner(data) {
         function raw(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; }
         function parseArr(s, dft) { try { var v = JSON.parse(s || ""); return Array.isArray(v) ? v : dft; } catch (e) { return dft; } }
         function parseObj(s) { try { var v = JSON.parse(s || ""); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
@@ -14618,6 +14658,7 @@ function sstPlayStep(){
         /* 其余键（选书/性别/本轮数/未知键）：本地缺失才写入，绝不覆盖 */
         Object.keys(data).forEach(function (k) {
           if (k.indexOf("thai-cards-") !== 0 && k.indexOf("taiyu_typing_") !== 0) return;
+          if (k === "thai-cards-device-id-v1") return; /* Z105：旧备份中的 device-id 也不写入 */
           if (k === KNOWN_KEY || k === KNOWN_DATES_KEY || k === BOOK_KEY || k === STUDY_KEY || k === FEEDBACK_OUTBOX_KEY) return;
           if (localStorage.getItem(k) === null) localStorage.setItem(k, data[k]);
         });
@@ -14644,7 +14685,11 @@ function sstPlayStep(){
           '<button class="clear-confirm" type="button">确认导入</button></div>';
         importCard.querySelector(".clear-cancel").addEventListener("click", closeImportDialog);
         importCard.querySelector(".clear-confirm").addEventListener("click", function () {
-          mergeBackupData(pendingBackup.data);
+          if (!mergeBackupData(pendingBackup.data)) { /* Z105：写入失败已回滚，提示后不重载 */
+            closeImportDialog();
+            showToast("存储空间不足，备份未导入");
+            return;
+          }
           try { sessionStorage.setItem("thai-cards-just-imported", "1"); } catch (e) {}
           location.reload();
         });
@@ -17626,7 +17671,11 @@ function sstPlayStep(){
         /* 更新日志：内嵌当前版记录兜底；能拉到 manifest 时用其 changelog，
            版本高于当前内容版的条目标「新版」。发新内容版时同步追加。 */
         var EMBEDDED_CHANGELOG = [
-          /* Z103 Gemini 全局审计修复：发音按钮 loading 不禁点按 + 音节清单失败提示区分 */
+          /* Z105 审计修复（候选，上线改实际时间）：键盘收起后 Tab 自愈、长词规则推导不再卡死、到期复习模糊统计、备份导入失败回滚 */
+          { version: '20261216-105', date: '2026-12-16', time: '15:50', items: ['正式版 Z105：修复从后台回到 App 后底部导航偶尔不出现的问题', '修复个别长词打开规则推导时卡住不动的问题', '修复到期复习完成页「已巩固」把「模糊」也算进去的统计问题', '修复导入备份失败时没有提示的问题，存储空间不足时会明确提示且不改动现有数据'] },
+          /* Z104 全局审计修复（候选，上线改实际时间）：音节清单 U+FFFD 损坏键按文件名还原 + 例句点词喇叭 ๆ 重复词双读 */
+          { version: '20261216-104', date: '2026-12-16', time: '15:05', items: ['正式版 Z104：修复部分音节点喇叭误提示暂无配音、点不出声的问题，โคมไฟ、น้ำมัน、ปากกา 这类词里的音节现在能正常发音', '修复例句里点词小喇叭遇到 ๆ 重复词只读一遍的问题，点词和点小喇叭读法一致'] },
+          /* Z103 全局审计修复：发音按钮 loading 不禁点按 + 音节清单失败提示区分 */
           { version: '20261216-103', date: '2026-12-16', time: '11:50', items: ['正式版 Z103：修复发音加载慢时按钮点不动的问题，背单词、成分行、例句点词和对话播放按钮在加载中也能直接重按', '修复网络不好时点音节喇叭误报暂无配音，现在会提示检查网络再点一次'] },
           /* Z102 拆分发音提速 + 发音动效全站补齐（z101-z102 同批上线，日志合并） */
           { version: '20261216-102', date: '2026-12-16', time: '11:41', items: ['正式版 Z102：拆分音节发音提速，打开规则时提前准备好每个音节的配音，点音节喇叭更快出声，个别音节不再等一截', '发音动效补齐：情景里点「播放」听例句、对话里点单词、题型练习听读播放，现在都会和背单词一样点亮加脉冲，播完熄灭', '修复例句里点词的小喇叭偶尔变灰点不动的问题'] },
@@ -18295,7 +18344,7 @@ function sstPlayStep(){
   function syncKb() {
     var st = computeState();
     /* Z84 看门狗：原生报开但无聚焦且 vh 已恢复满 800ms，判信号丢失自愈，不永久藏 Tab */
-    if (nativeKbOpen === true && !st.isEdit && !st.shrunk && (baseH - st.vh) <= 20) {
+    if (nativeKbOpen === true && !st.shrunk && (baseH - st.vh) <= 20) { /* Z105：不再要求 !st.isEdit，原生补报失败时也能 800ms 自愈（配合 KeyboardObserver 修正） */
       if (!nativeTrueSince) {
         nativeTrueSince = Date.now();
         clearTimeout(nativeTrueTimer);
