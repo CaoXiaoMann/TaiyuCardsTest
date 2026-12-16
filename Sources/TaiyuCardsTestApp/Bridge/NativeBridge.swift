@@ -35,6 +35,11 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     @Published public var tabVisible: Bool = false
     @Published public var bookBadgeCount: Int = 0
 
+    // z88 卡顿候选：applyAppearance 去重缓存。updateUIView 在任一 @Published
+    // 变化时都会被调用，未变时重设 window/webView 外观会制造转场同帧重算。
+    private var lastAppearanceKey: String?
+    private weak var lastAppearanceWebView: WKWebView?
+
     public let js = JSBridge()
     public let audio = NativeAudioPlayer()
     public let store = StoreKitManager()
@@ -98,17 +103,28 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     public func applyAppearance(to webView: WKWebView?) {
         let style: UIUserInterfaceStyle = themeSel == "dark" ? .dark : (themeSel == "light" ? .light : .unspecified)
         let bg = chromeUIColor
+        let key = "\(themeSel)|\(chromeDark)|\(webView?.window != nil)"
+        if key == lastAppearanceKey, lastAppearanceWebView === webView, webView != nil {
+            return
+        }
+        lastAppearanceKey = key
+        lastAppearanceWebView = webView
         if let win = webView?.window {
             win.overrideUserInterfaceStyle = style
             win.backgroundColor = bg
         }
         webView?.overrideUserInterfaceStyle = style
-        // Z69 全屏一体背景：WebView 本身与滚动底透明，露出 SwiftUI 底层全局环境光渐变
-        webView?.isOpaque = false
-        webView?.backgroundColor = .clear
-        webView?.scrollView.backgroundColor = .clear
+        // Z86 页面重影候选：左滑返回时 WKWebView 用历史快照垫在当前页下，
+        // 透明 WebView 的快照不带页面底色、半透明玻璃卡直接压在 WebKit 黑色
+        // 衬底上，整页发黑发灰约 0.4 秒。改不透明并以主题底色（浅 #FBF8F1 /
+        // 深黑，与网页 --bg 一致）作 WebView/滚动/页下底色，快照衬底同色；
+        // 网页 body 环境光渐变本身不透明，盖住 WebView 框内区域，框外安全区
+        // 仍由 SwiftUI NativeAmbientBackground 绘制，顶底衔接不变。
+        webView?.isOpaque = true
+        webView?.backgroundColor = bg
+        webView?.scrollView.backgroundColor = bg
         if #available(iOS 15.0, *) {
-            webView?.underPageBackgroundColor = .clear
+            webView?.underPageBackgroundColor = bg
         }
     }
 
@@ -118,7 +134,7 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
     }
 
     public func selectTabFromNative(_ tab: String) {
-        activeTab = tab
+        if activeTab != tab { activeTab = tab }
         js.call("__taiyuSelectTab", ["tab": tab])
     }
 
@@ -178,24 +194,28 @@ public final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHand
             let rawSel = body["theme"] as? String ?? "system"
             let sel = (rawSel == "light" || rawSel == "dark") ? rawSel : "system"
             let dark = (body["dark"] as? NSNumber)?.boolValue ?? (sel == "dark")
-            if sel == "system" {
-                UserDefaults.standard.removeObject(forKey: Self.themeDefaultsKey)
-            } else {
-                UserDefaults.standard.set(sel, forKey: Self.themeDefaultsKey)
+            if sel != themeSel || dark != chromeDark {
+                if sel == "system" {
+                    UserDefaults.standard.removeObject(forKey: Self.themeDefaultsKey)
+                } else {
+                    UserDefaults.standard.set(sel, forKey: Self.themeDefaultsKey)
+                }
+                themeSel = sel
+                chromeDark = dark
+                applyAppearance(to: js.webView)
             }
-            themeSel = sel
-            chromeDark = dark
-            applyAppearance(to: js.webView)
         case "taiyuTab":
             let action = body["action"] as? String ?? "sync"
-            if let tab = body["tab"] as? String, !tab.isEmpty {
+            // z88：@Published 赋值前等值守卫，避免同值消息触发整棵 SwiftUI 树重算
+            if let tab = body["tab"] as? String, !tab.isEmpty, tab != activeTab {
                 activeTab = tab
             }
-            if let vis = (body["visible"] as? NSNumber)?.boolValue {
+            if let vis = (body["visible"] as? NSNumber)?.boolValue, vis != tabVisible {
                 tabVisible = vis
             }
             if let badge = (body["badge"] as? NSNumber)?.intValue {
-                bookBadgeCount = max(0, badge)
+                let nextBadge = max(0, badge)
+                if nextBadge != bookBadgeCount { bookBadgeCount = nextBadge }
             }
             if !nativeTabActive || action == "hello" {
                 nativeTabActive = true
