@@ -9,7 +9,7 @@ public enum TaiyuTestEnvConfig {
     public static let offlineManifestUrl = "https://taiyu-cards.pages.dev/app-content/manifest.json"
     public static let isSandbox = false
     /// 包内正式内容版本（Z59，与网页正式版一致）；manifest 同版时不重复下载。
-    public static let bundledContentVersion = "20261216-84"
+    public static let bundledContentVersion = "20261216-89"
 
     /// 壳自身版本，manifest 的 minShellVersion 与它比较；低于要求回报 shellTooOld。
     public static var shellVersion: String {
