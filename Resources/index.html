@@ -17650,6 +17650,9 @@ function sstPlayStep(){
   var wasShrunk = false;
   var gateStartAt = 0;
   var settleTimer = 0;
+  var nativeKbHiding = false; /* Z84: 原生 willHide 已报、键盘正在下落 */
+  var dismissedWhileFocused = false; /* Z84: Safari 下滑收键盘后输入框仍聚焦，不再单独判 active */
+  var nativeTrueSince = 0; /* Z84: nativeKbOpen=true 看门狗 */
 
   function editable(el) {
     if (!el) return false;
@@ -17675,17 +17678,24 @@ function sstPlayStep(){
     var focused = isEdit && coarse;
     var vh = currentVh();
     var winH = window.innerHeight || vh;
-    baseH = Math.max(baseH, vh, winH);
+    if (!document.body.classList.contains("kb-open") && vh > 0) {
+      /* Z84: 不活跃时向当前 vh 重定基，baseH 不再只涨不跌（工具栏变化后不再每次吃满兜底） */
+      baseH = Math.max(vh, winH);
+    } else {
+      baseH = Math.max(baseH, vh, winH);
+    }
     var shrunk = false;
     /* 合入补：桌面缩窗不是虚拟键盘，shrunk 只认触屏，避免 baseH 单调取大后误隐 Tab */
     if ((coarse || wasShrunk) && baseH > 0) {
       shrunk = (baseH - vh) > 80;
     }
-    if (shrunk) wasShrunk = true;
+    if (shrunk) { wasShrunk = true; dismissedWhileFocused = false; }
+    /* Z84: 曾压缩且 vh 已恢复 = 键盘已收（下滑收键盘输入框仍聚焦），锁存到下次聚焦/再压缩 */
+    if (wasShrunk && baseH > 0 && (baseH - vh) <= 20 && nativeKbOpen !== true) dismissedWhileFocused = true;
     /* 合入补：原生明确报键盘已藏（下滑收键盘时输入框仍聚焦）时否决 focused/shrunk，
        否则 Tab 会一直藏着；站内键盘面板不受否决 */
     var active = !!(builtin || nativeKbOpen === true ||
-      (nativeKbOpen !== false && (focused || shrunk)));
+      (nativeKbOpen !== false && ((focused && !dismissedWhileFocused) || shrunk)));
     return { active: active, vh: vh, winH: winH, shrunk: shrunk, isEdit: isEdit };
   }
 
@@ -17754,7 +17764,7 @@ function sstPlayStep(){
     }
     var sinceBlur = lastFocusOutAt ? (Date.now() - lastFocusOutAt) : 999;
     var offTop = currentOffsetTop();
-    var recovered = (baseH - st.vh) <= 20 && Math.abs(offTop) <= 2;
+    var recovered = (baseH - st.vh) <= 20; /* Z84: offsetTop 只要求稳定不要求归零 */
     var steady = lastVh >= 0 &&
       Math.abs(st.vh - lastVh) <= 1 &&
       Math.abs(st.winH - lastWinH) <= 1 &&
@@ -17762,17 +17772,24 @@ function sstPlayStep(){
     lastVh = st.vh;
     lastWinH = st.winH;
     lastOffsetTop = offTop;
-    if (recovered && steady && (!wasShrunk || sinceBlur >= 140)) {
+    if (nativeKbHiding || nativeKbOpen === false) {
+      /* Z84: 原生 willHide 一到就归位，Tab 淡入与键盘下落同步，不再等 didHide+门控；
+         原生 Tab ignoresSafeArea(.keyboard) 钉底，键盘下落途中出现不会悬空（1.0.48 真机位置已验） */
+      restoreTabClean();
+      return;
+    } else if (recovered && steady && (!wasShrunk || sinceBlur >= 60)) {
       stableCount += 1;
     } else {
       stableCount = 0;
     }
     /* 合入补：安全兜底——工具栏展开/窗口尺寸永久变化时 vh 可能永远回不到 baseH-20，
        门控不能无限等把 Tab 永久藏住；已确认不活跃满 1200ms 就归位 */
-    if (stableCount >= 3 && (sinceBlur >= 140 || !lastFocusOutAt)) {
+    if (stableCount >= 2 && (sinceBlur >= 60 || !lastFocusOutAt)) {
       restoreTabClean();
-    } else if (gateStartAt && Date.now() - gateStartAt >= 1200) {
-      restoreTabClean();
+    } else if (gateStartAt && Date.now() - gateStartAt >= 600 && steady) {
+      restoreTabClean(); /* Z84: 兜底 1200->600 且要求 steady，不稳顺延不硬放（防悬空 snap） */
+    } else if (gateStartAt && Date.now() - gateStartAt >= 1500) {
+      restoreTabClean(); /* 绝对上限，防永久藏 Tab */
     } else {
       closeRaf = requestAnimationFrame(stepCloseGate);
     }
@@ -17780,6 +17797,13 @@ function sstPlayStep(){
 
   function syncKb() {
     var st = computeState();
+    /* Z84 看门狗：原生报开但无聚焦且 vh 已恢复满 800ms，判信号丢失自愈，不永久藏 Tab */
+    if (nativeKbOpen === true && !st.isEdit && !st.shrunk && (baseH - st.vh) <= 20) {
+      if (!nativeTrueSince) nativeTrueSince = Date.now();
+      else if (Date.now() - nativeTrueSince >= 800) {
+        nativeKbOpen = false; nativeTrueSince = 0; st = computeState();
+      }
+    } else nativeTrueSince = 0;
     if (st.active) {
       cancelCloseGate();
       document.body.classList.remove("kb-restoring");
@@ -17808,7 +17832,10 @@ function sstPlayStep(){
       else if (typeof info.showing === "boolean") nativeKbOpen = info.showing;
       else if (typeof info.open === "boolean") nativeKbOpen = info.open;
       else if (typeof info.isVisible === "boolean") nativeKbOpen = info.isVisible;
-      else if (info.height !== undefined || info.endHeight !== undefined) {
+      if (info.hiding === true) { nativeKbHiding = true; nativeKbOpen = false; }
+      else if (nativeKbOpen === true) nativeKbHiding = false;
+      if (info.visible === undefined && info.hiding !== true &&
+          (info.height !== undefined || info.endHeight !== undefined)) {
         nativeKbOpen = Number(info.height || info.endHeight || 0) > 40;
       }
     }
@@ -17817,6 +17844,8 @@ function sstPlayStep(){
 
   document.addEventListener("focusin", function () {
     nativeKbOpen = null; /* 新聚焦会话，原生旧的已藏状态作废，等 willShow 再确认 */
+    nativeKbHiding = false;
+    dismissedWhileFocused = false;
     lastFocusOutAt = 0;
     syncKb();
     requestAnimationFrame(syncKb);
@@ -17824,8 +17853,8 @@ function sstPlayStep(){
   document.addEventListener("focusout", function () {
     lastFocusOutAt = Date.now();
     syncKb();
-    setTimeout(syncKb, 160);
-    setTimeout(syncKb, 380);
+    setTimeout(syncKb, 80);
+    setTimeout(syncKb, 220);
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", syncKb);
