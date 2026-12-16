@@ -457,6 +457,7 @@ public struct TaiyuCardsTestApp: App {
                         .padding(.horizontal, 10)
                         .padding(.bottom, 10)
                         .opacity(bridge.tabVisible ? 1 : 0)
+                        .animation(bridge.tabVisible ? .easeOut(duration: 0.18) : nil, value: bridge.tabVisible) /* Z84: 只恢复方向淡入，隐藏即时不骑键盘上升 */
                         .allowsHitTesting(bridge.tabVisible)
                         .accessibilityHidden(!bridge.tabVisible)
                         .ignoresSafeArea(.keyboard, edges: .bottom)
