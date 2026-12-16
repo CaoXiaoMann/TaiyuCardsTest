@@ -323,7 +323,7 @@
          的 อ），不得偷作 อย 声母跨界拼 ยัง（前引块档1-④：หรือยัง 家族 3 条）。
          只认 ื：า/ู 等元音符号属于已收尾的前一音节（เข้าอยู่ 的 า），不拦 */
       else if (c1 === "อ" && word[j + 1] === "ย" && !(j > 0 && word[j - 1] === "ื")) initials.push([pair, j + 2, "B", "ย"]);
-      else if (c1 === "ร" && "มณนงยรลวญ".indexOf(word[j + 1]) >= 0) initials.push([pair, j + 2, "C", word[j + 1]]);
+      /* 2026-12-16 审查修正：ร 不作 ห นำ 式静音前缀，避免 โรงพยาบาล 等词被误切出 รง→ง 声母 */
     }
 
     initials.forEach(function (ini) {
@@ -919,7 +919,7 @@
           if (inf.bare && !inf.final) sc -= 5;
           else if (inf.bare) sc -= (inf.final && "สศษ".indexOf(inf.final) >= 0 && sj > 0 && word.slice(p0[sj - 1].start, p0[sj - 1].end).indexOf("อ") >= 0) ? 3 : 1;
           else sc += 2;
-          if (inf.via_silent_mid) sc -= (!inf.bare && (function(){var sl=word.slice(inf.start,inf.end),ki=sl.indexOf(KARAN);return (ki>=0&&sl[ki+1]===inf.final&&ki+2===sl.length)||(sl.indexOf('ร'+inf.final)>=0&&'ตถ'.indexOf(inf.final)>=0)||sl.indexOf('อ'+inf.final)>=0||sl.indexOf('ทธ')>=0 /* พุทธ 型 ท 静音+ธ 尾巴利正形 */ /* ็อย 型 อ 是元音载体非静音辅音（ผ็อย/ผล็อย） */ /* นิยม 型 ย 声母+ม 尾合并候选免罚，ทศนิยม */;})() /* 静音 ร+ต/ถ 尾是巴利正形（สามารถ มารถ）免罚 */) ? 0 : 14; /* 静音中辅音只认การันต์标记者（ฟิล์ม/การ์ด型）免罚；无 ์ 的中辅音是下一音节声母，吞作静音合并两音节（ชา-ชน/วา-คม/เท-พม 型）重罚，2026-12-15 新闻10错。旧口径词末一律免罚是 ชาชน/วาคม/ยากรณ์ 合并根因 */
+          if (inf.via_silent_mid) sc -= (!inf.bare && (function(){var sl=word.slice(inf.start,inf.end),ki=sl.indexOf(KARAN);return (ki>=0&&sl[ki+1]===inf.final&&ki+2===sl.length)||sl.endsWith('มารถ')||sl.indexOf('อ'+inf.final)>=0||sl.indexOf('ทธ')>=0 /* พุทธ 型 ท 静音+ธ 尾巴利正形 */ /* ็อย 型 อ 是元音载体非静音辅音（ผ็อย/ผล็อย） */ /* นิยม 型 ย 声母+ม 尾合并候选免罚，ทศนิยม */;})() /* 静音 ร+ต/ถ 尾是巴利正形（สามารถ มารถ）免罚 */) ? 0 : 14; /* 静音中辅音只认การันต์标记者（ฟิล์ม/การ์ด型）免罚；无 ์ 的中辅音是下一音节声母，吞作静音合并两音节（ชา-ชน/วา-คม/เท-พม 型）重罚，2026-12-15 新闻10错。旧口径词末一律免罚是 ชาชน/วาคม/ยากรณ์ 合并根因 */
           if (inf.force_mid) sc -= 2;
           /* 隐含 ออ 变体（裸音节长变体，บดี 型）无罗马音时降权：它是带罗马音
              拟合用的候选，无罗马音场合不得靠它把丛/尾拆成独立音节凑分 */
@@ -1007,6 +1007,7 @@
           if (slNuc[0] === "เ" && /[ีืิาอ]/.test(slNuc)) nuc -= 1; /* เ-ีย/เ-ือ/เ-ิ/เ-า/เ-อ(เออ เจอร์/เทอร์ 型) 均单核 */
           if (slNuc.indexOf("อ") > 0 && !(inf.final === "อ" && slNuc.endsWith("อ")) && slNuc.indexOf("ื") < 0 && !(slNuc[0] === "เ" && /[ืี]/.test(slNuc))) nuc += 1; /* -ือ/เ-ือ/เ-ีย 的 อ 是双元音尾段（มือ/เกลือ/เนื้อ），不算第二核 */
           if (nuc >= 2) sc -= 10;
+          if (sj > 0 && !p0[sj - 1].final && word.slice(inf.start, inf.end) === "อะ" && (word[p0[sj - 1].start] === "เ" || /[ีืั]$/.test(word.slice(p0[sj - 1].start, p0[sj - 1].end)))) sc -= 12;
           /* 词中丛+ออ+声调符+浊尾（โล-กร้อน 型把前音节尾音 ก 吞作丛首）降权：
              真丛此型多居词首（กล้อง），词中多为复合词边界（โลก-ร้อน） */
           if (sj > 0 && inf.initial && inf.initial.length === 2 && TRUE_CLUSTERS.has(inf.initial) && inf.tone_mark && inf.final && SONORANT_FINALS.has(inf.final) && slNuc.indexOf("อ") > 0 && word[p0[sj - 1].start] === "โ" && !p0[sj - 1].final) sc -= 6; /* 只罚 โล-กร้อน 型，前音节 โ 开音节；พร้อม/กล้อง 型真丛不罚 */
@@ -1026,7 +1027,7 @@
           var rp = p0[rj - 1], rc = p0[rj];
           if (rp.bare && rp.final && SONORANT_FINALS.has(rp.final) && !rp.rr_an && !rp.rr_final && rc.initial === "อ" && rc.start === rp.end) sc -= 6;
           if (rp.rr_final && rc.start < rp.end && rc.initial === rp.final && !rc.final && (word.slice(rc.start, rc.end) === rc.initial + "ะ" || (rj < p0.length - 1 && rc.bare && "มถ".indexOf(rc.initial) >= 0))) sc += 12;
-          else if (rj < p0.length - 1 && rc.start < rp.end && !rp.via_silent_mid && rp.final && rc.initial === rp.final && rc.bare && !rc.final &&
+          else if (rj < p0.length - 1 && rc.start < rp.end && !rp.via_silent_mid && rp.final && rp.initial && rp.initial.length === 1 && !(rj > 1 && rp.bare && SONORANT_FINALS.has(rp.initial)) && rc.initial === rp.final && rc.bare && !rc.final &&
               word[rp.start] !== "ไ" && word[rp.start] !== "ใ" &&
               !(rp.bare && rc.initial === "ข") &&
               !(rp.bare && "งนบ".indexOf(rp.initial) >= 0 && rc.initial === "ส") &&
@@ -1131,7 +1132,7 @@
           /* 前音节响音尾闭合 + 词末丛+长元音+ย/ว 滑音尾（อัน-ตราย 型）：
              ตะ-ราย 拆读优先；อินทรี/มนตรี 丛无滑音尾、สงกรานต์ 塞音尾，不罚 */
           if (pp && pp.final && SONORANT_FINALS.has(pp.final) && pc.initial && pc.initial.length === 2 &&
-              TRUE_CLUSTERS.has(pc.initial) && pc.vowel_long && (pc.final === "ย" || pc.final === "ว") &&
+              pc.initial === "ตร" && pc.vowel_long && (pc.final === "ย" || pc.final === "ว") &&
               pj === p0.length - 1) sc -= 10;
         }
         /* ทร→ซ 命中（整词或首音节，D6）：强奖励「ทร 成单音节丛」的解析、强罚「ท+ร 拆开」的解析 */
