@@ -4085,8 +4085,8 @@ html:not([data-theme="light"]) body { background: var(--ambient); }
   html[data-theme="dark"] .tp-err-report { background: rgba(226,72,61,.14); }
   html[data-theme="dark"] .tp-err-report.ok { background: rgba(31,157,99,.14); }
 </style>
-    <link rel="preload" as="script" href="assets/data.js?v=20261216z77b">
-    <link rel="preload" as="script" href="assets/engine.js?v=20261216z77b">
+    <link rel="preload" as="script" href="assets/data.js?v=20261216z89">
+    <link rel="preload" as="script" href="assets/engine.js?v=20261216z89">
     <link rel="preload" as="script" href="assets/groups.js?v=20261210c">
   <style id="sst-formal-css">
   /* 随身听（正式版 HiFi）：颜色全走正式版变量 var(--bg)/--card/--green/--muted/--line/--green-soft，
@@ -4858,6 +4858,10 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       (function () {
         var sp = document.getElementById("splashScreen");
         if (!sp) return;
+        /* Z85 开屏期间藏原生 Tab：开屏层在网页里、原生 Tab 是 SwiftUI 层压在
+           WebView 之上，网页 z-index 再高也盖不住它；显隐公式认 splash-open，
+           开屏在就给原生发 visible=false。网页 Tab 本就被开屏层盖住不用动。 */
+        document.documentElement.classList.add("splash-open");
         try {
           if (localStorage.getItem("thai-cards-gender-v1") === "f") {
             var sub = document.getElementById("splashSub");
@@ -4868,6 +4872,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         function leave() {
           if (gone) return; gone = true;
           sp.classList.add("leaving");
+          /* 淡出开始就放行原生 Tab（原生恢复方向 0.18s 淡入，与开屏 0.38s 淡出重叠，
+             不等开屏层移除再硬跳）；同步函数此时可能还没定义（主脚本在后面），
+             没定义时首次 sync 会自己读 splash-open 已摘除的状态。 */
+          document.documentElement.classList.remove("splash-open");
+          if (typeof window.__taiyuSyncNativeTab === "function") window.__taiyuSyncNativeTab("sync");
           setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 420);
         }
         sp.addEventListener("click", leave);
@@ -5483,11 +5492,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       </aside>
     </template>
 
-    <script src="assets/data.js?v=20261216z77b"></script>
-    <script src="assets/a1a2.js?v=20261216z77b"></script>
+    <script src="assets/data.js?v=20261216z89"></script>
+    <script src="assets/a1a2.js?v=20261216z89"></script>
     <!-- exdict/exseg 懒加载（2026-12-10 性能单）：首屏关键路径少约 150KB(br)，
          idle 时后台拉、进牌堆/详情时催；未到时例句整句渲染、到达后局部重渲 -->
-    <script src="assets/engine.js?v=20261216z77b"></script>
+    <script src="assets/engine.js?v=20261216z89"></script>
     <script src="assets/groups.js?v=20261210c"></script>
     <script>
       var WORDS = window.WORD_DATA || [];
@@ -5619,8 +5628,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           box._exSel = -1;
         });
       }
-      if (window.requestIdleCallback) requestIdleCallback(function () { ensureExData(); }, { timeout: 1500 });
-      else setTimeout(ensureExData, 400);
+      if (window.requestIdleCallback) requestIdleCallback(function () { ensureExData(); }, { timeout: 6000 });
+      else setTimeout(ensureExData, 6000); /* z88 卡顿候选：避开开屏/首触，后台大包错峰；进牌堆仍立即催 */
       WORDS.forEach(function (w, i) { w._li = i; }); /* 库内序号标在词对象上，例句组件据此查预计算 */
       /* ---------- 词头烘焙 SVG 资产（assets/headsvg-*.js 分包）按需加载 + 版本握手 ----------
          资产约 4.4MB(gzip)，不进首屏：页面渲染后空闲时后台拉取，到达后把当前
@@ -5692,8 +5701,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           fitHead(box, w);
         });
       }
-      if (window.requestIdleCallback) requestIdleCallback(function () { ensureHeadSvg(); }, { timeout: 2000 });
-      else setTimeout(ensureHeadSvg, 400);
+      /* z88 卡顿候选：不再 idle 无条件拉 headsvg-core750（2.36MB，当前 3000/A1/A2 词头根本不用它，
+         ensureHeadSvgFor 对 book3000/a1a2 直接返回）；只在遇到 k&8 旧库词时按需催，见 ensureHeadSvgFor/进牌堆。 */
       /* ---------- 音节静态音频清单（assets/audio/syl/manifest.json）按需加载 ----------
          chip 小喇叭静态优先（§109）：清单把音节文本映射到 Premwadee 预录文件
          （§108.2 全库 2507 个唯一音节）。加载后渲染的 chip 直接带 data-say-files
@@ -5717,8 +5726,8 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
           })
           .catch(function () { SYL_AUDIO = {}; sylAudioState = 3; });
       }
-      if (window.requestIdleCallback) requestIdleCallback(function () { ensureSylAudio(); }, { timeout: 2500 });
-      else setTimeout(ensureSylAudio, 600);
+      if (window.requestIdleCallback) requestIdleCallback(function () { ensureSylAudio(); }, { timeout: 9000 });
+      else setTimeout(ensureSylAudio, 9000); /* z88：音节清单错峰，未到时点按走既有回退 */
       var idx = 0;
       var card = document.getElementById("card");
       var detailEl = document.getElementById("detailCard");
@@ -6544,12 +6553,20 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         try {
           var mh = window.webkit && window.webkit.messageHandlers;
           if (!mh || !mh.taiyuTab) return;
-          var vis = _isTabViewAllowed() && !document.body.classList.contains("kb-open") && !document.documentElement.classList.contains("book-sheet-open");
+          var vis = _isTabViewAllowed() && !document.body.classList.contains("kb-open") && !document.documentElement.classList.contains("book-sheet-open") && !document.documentElement.classList.contains("splash-open"); /* Z85: 开屏期间原生 Tab 不显示 */
           var t = tabId !== undefined ? tabId : _currentTabId();
           var b = badgeCount !== undefined ? badgeCount : (typeof bookList !== "undefined" ? bookList.length : 0);
           mh.taiyuTab.postMessage({ action: action || "sync", tab: t, visible: !!vis, badge: b });
         } catch (e) {}
       };
+      /* Z85 看门狗：开屏正常 1.65s 淡出、CSS 兜底 2.6s 自动消失；若开屏脚本异常
+         没摘 splash-open，3.2s 后强制摘除并重同步，绝不把原生 Tab 永久藏住。 */
+      setTimeout(function () {
+        if (document.documentElement.classList.contains("splash-open")) {
+          document.documentElement.classList.remove("splash-open");
+          window.__taiyuSyncNativeTab("sync");
+        }
+      }, 3200);
       window.__taiyuNativeTabReady = function (payload) {
         var ok = payload === true || !!(payload && payload.ready);
         _nativeTabReady = ok;
@@ -7413,11 +7430,11 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
          อย 行声调与成分以实际读音为准、与数据罗马音一致），不再靠 อ นำ 规则现推；
          其他 อ 开头词（如 อร่อย）不是 อ นำ，不在此列，อ 照常发音成音节。 */
       var SPECIAL_READINGS = {
-        "โหน": { r: "nǒon", b: [["โหน", "nǒon", "高辅音 หน", "/n/", "长元音 โอ", "/oo/", "浊尾 น", "/n/", "发第 5 声 · 升调"]] },
-        "หยอง": { r: "hà yɔɔng", b: [["หยอง", "yɔ̌ɔng", "高辅音 หย", "/y/", "长元音 ออ", "/ɔɔ/", "浊尾 ง", "/ng/", "发第 5 声 · 升调"]] },
-        "เผล้": { r: "plêe", b: [["เผล้", "plêe", "高辅音 ผล", "/phl/", "长元音 เอ", "/ee/", "无尾", "", "发第 3 声 · 降调（标 ้）"]] },
-        "ควอร์": { r: "kwɔɔ", b: [["ควอร์", "kwɔɔ", "低辅音 ค", "/kw/", "长元音 อัว", "/ɔɔ/", "浊尾 ว", "/o/", "发第 1 声 · 平调"]] },
-        "ผ็อย": { r: "pɔ̌i", b: [["ผ็อย", "pɔ̌i", "高辅音 ผ", "/ph/", "短元音 เอาะ", "/ɔ/", "浊尾 ย", "/i/", "发第 5 声 · 升调"]] },
+        "โหน": { r: "hǒon", b: [["โหน", "hǒon", "高辅音 หน", "/h/", "长元音 โอ", "/oo/", "浊尾 น", "/n/", "发第 5 声 · 升调"]] },
+        "หยอง": { r: "yɔ̌ɔng", b: [["หยอง", "yɔ̌ɔng", "高辅音 หย", "/y/", "长元音 ออ", "/ɔɔ/", "浊尾 ง", "/ng/", "发第 5 声 · 升调"]] },
+        "เผล้": { r: "phlêe", b: [["เผล้", "phlêe", "高辅音 ผล", "/phl/", "长元音 เอ", "/ee/", "无尾", "", "发第 3 声 · 降调（标 ้）"]] },
+        "ควอร์": { r: "khwɔɔ", b: [["ควอร์", "khwɔɔ", "低辅音 ค", "/khw/", "长元音 อัว", "/ɔɔ/", "浊尾 ว", "/o/", "发第 1 声 · 平调"]] },
+        "ผ็อย": { r: "phɔ̌i", b: [["ผ็อย", "phɔ̌i", "高辅音 ผ", "/ph/", "短元音 เอาะ", "/ɔ/", "浊尾 ย", "/i/", "发第 5 声 · 升调"]] },
         "ทราบ": { r: "sâap", b: [["ทราบ", "sâap", "低辅音 ทร", "/s/", "长元音 อา", "/aa/", "清尾 บ", "/p/", "发第 3 声 · 降调"]] },
         "ทราย": { r: "saai", b: [["ทราย", "saai", "低辅音 ทร", "/s/", "长元音 อา", "/aa/", "浊尾 ย", "/i/", "发第 1 声 · 平调"]] },
         "จริง": { r: "jing", b: [["จริง", "jing", "中辅音 จร", "/tɕ/", "短元音 อิ", "/i/", "浊尾 ง", "/ng/", "发第 1 声 · 平调"]] },
@@ -12301,8 +12318,7 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
       function doDictSearch() {
         var q = dictInput.value.trim();
         dictClear.classList.toggle("show", q.length > 0);
-        handleOnlineForQuery(q); /* 联网结果独立成卡、在本地结果上方先显示，互不阻塞 */
-        renderDictResults(q);
+        handleOnlineForQuery(q); /* 内部 renderOnline 已同步刷新 renderDictResults，避免同一次按键重复扫表 */
       }
       /* 本地词库结果（排在在线翻译卡之后，带「本地词库」小标题，点进详情页行为不变）；
          「没找到」等联网尘埃落定：联网还在查或已查到时本地先留空，
@@ -12538,7 +12554,12 @@ html[data-theme="dark"] .tabbar.is-dragging .tab-btn.on:not(.preview) { color: v
         stopAudioSafe();
         doDictSearch(); /* 每次进来按最新标记状态刷新结果行 */
       }
-      dictInput.addEventListener("input", doDictSearch);
+      var _dictInputTimer = 0;
+      dictInput.addEventListener("input", function () {
+        clearTimeout(_dictInputTimer);
+        if (!dictInput.value.trim()) { doDictSearch(); return; }
+        _dictInputTimer = setTimeout(doDictSearch, 70);
+      });
       dictInput.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           var q = dictInput.value.trim();
@@ -17652,7 +17673,7 @@ function sstPlayStep(){
   var settleTimer = 0;
   var nativeKbHiding = false; /* Z84: 原生 willHide 已报、键盘正在下落 */
   var dismissedWhileFocused = false; /* Z84: Safari 下滑收键盘后输入框仍聚焦，不再单独判 active */
-  var nativeTrueSince = 0; /* Z84: nativeKbOpen=true 看门狗 */
+  var nativeTrueSince = 0, nativeTrueTimer = 0; /* Z84: nativeKbOpen=true 看门狗 */
 
   function editable(el) {
     if (!el) return false;
@@ -17799,11 +17820,19 @@ function sstPlayStep(){
     var st = computeState();
     /* Z84 看门狗：原生报开但无聚焦且 vh 已恢复满 800ms，判信号丢失自愈，不永久藏 Tab */
     if (nativeKbOpen === true && !st.isEdit && !st.shrunk && (baseH - st.vh) <= 20) {
-      if (!nativeTrueSince) nativeTrueSince = Date.now();
-      else if (Date.now() - nativeTrueSince >= 800) {
-        nativeKbOpen = false; nativeTrueSince = 0; st = computeState();
+      if (!nativeTrueSince) {
+        nativeTrueSince = Date.now();
+        clearTimeout(nativeTrueTimer);
+        nativeTrueTimer = setTimeout(syncKb, 820);
+      } else if (Date.now() - nativeTrueSince >= 800) {
+        nativeKbOpen = false; nativeTrueSince = 0;
+        clearTimeout(nativeTrueTimer); nativeTrueTimer = 0;
+        st = computeState();
       }
-    } else nativeTrueSince = 0;
+    } else {
+      nativeTrueSince = 0;
+      if (nativeTrueTimer) { clearTimeout(nativeTrueTimer); nativeTrueTimer = 0; }
+    }
     if (st.active) {
       cancelCloseGate();
       document.body.classList.remove("kb-restoring");
@@ -17856,11 +17885,18 @@ function sstPlayStep(){
     setTimeout(syncKb, 80);
     setTimeout(syncKb, 220);
   });
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", syncKb);
-    window.visualViewport.addEventListener("scroll", syncKb);
+  /* z88 卡顿候选：visualViewport scroll/resize 在键盘动画与页面滚动时高频触发，
+     合并到一帧一次；focus/原生 hiding 信号仍走 syncKb 直达，不增加 Tab 恢复延迟。 */
+  var kbSyncRaf = 0;
+  function scheduleSyncKb() {
+    if (kbSyncRaf) return;
+    kbSyncRaf = requestAnimationFrame(function () { kbSyncRaf = 0; syncKb(); });
   }
-  window.addEventListener("resize", syncKb);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleSyncKb);
+    window.visualViewport.addEventListener("scroll", scheduleSyncKb);
+  }
+  window.addEventListener("resize", scheduleSyncKb);
   window.addEventListener("orientationchange", function () {
     baseH = 0;
     wasShrunk = false;
