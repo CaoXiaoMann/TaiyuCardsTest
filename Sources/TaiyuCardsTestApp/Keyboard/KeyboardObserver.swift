@@ -20,10 +20,12 @@ public final class KeyboardObserver {
     /// 跨隔离碰 MainActor 属性；hideNotified 去重，兜底与 didHide 只报一次 hidden。
     private var hideFallbackTask: Task<Void, Never>?
     private var hideNotified = false /* 初值 false：观察者中途创建时首次 hidden 也要报 */
+    private var keyboardOpen = false /* Z105：真实键盘状态（willShow 置真、确认隐藏置假）；回前台补报看它，不看 hideNotified */
 
     private func notifyHiddenOnce() {
         guard !hideNotified else { return }
         hideNotified = true
+        keyboardOpen = false
         onChange?(["visible": false, "height": 0.0])
     }
 
@@ -33,8 +35,13 @@ public final class KeyboardObserver {
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.hideNotified else { return }
-                self.onChange?(["visible": false, "height": 0.0])
+                /* Z105 修复：旧条件 guard hideNotified 取反了（键盘开着时 hideNotified==false，
+                   正是需要补报的情形；旧代码命中不到 = 死代码）。改为看 keyboardOpen：
+                   若以为键盘还开着而回前台，取消兜底并确认隐藏一次，网页随后恢复 Tab。 */
+                guard let self, self.keyboardOpen else { return }
+                self.hideFallbackTask?.cancel()
+                self.hideFallbackTask = nil
+                self.notifyHiddenOnce()
             }
         })
         let center = NotificationCenter.default
@@ -47,6 +54,7 @@ public final class KeyboardObserver {
                 self.hideFallbackTask?.cancel()
                 self.hideFallbackTask = nil
                 self.hideNotified = false
+                self.keyboardOpen = true
                 self.onChange?(["visible": true, "height": Double(frame?.height ?? 0)])
             }
         })
